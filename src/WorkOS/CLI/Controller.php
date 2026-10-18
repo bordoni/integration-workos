@@ -37,6 +37,7 @@ class Controller extends BaseController {
 		\WP_CLI::add_command( 'workos org', OrgCommand::class );
 		\WP_CLI::add_command( 'workos ratelimit', RateLimitCommand::class );
 		\WP_CLI::add_command( 'workos sync', $this->container->get( SyncCommand::class ) );
+		\WP_CLI::add_command( 'workos mfa', MfaCommand::class );
 	}
 
 	/**
