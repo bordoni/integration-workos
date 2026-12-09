@@ -7,10 +7,17 @@
 
 namespace WorkOS\Auth\AuthKit;
 
+use WorkOS\ActivityLog\EventLogger;
+use WorkOS\App;
 use WorkOS\Auth\Deactivation;
 use WorkOS\Auth\Login;
 use WorkOS\Auth\Redirect;
 use WorkOS\Config;
+use WorkOS\Mfa\FactorService;
+use WorkOS\Mfa\PendingLogin;
+use WorkOS\Mfa\Policy;
+use WorkOS\Mfa\Settings as MfaSettings;
+use WorkOS\Mfa\VerifiedSessions;
 use WorkOS\Organization\EntitlementGate;
 use WorkOS\Sync\UserSync;
 use WP_Error;
@@ -60,16 +67,19 @@ class LoginCompleter {
 	 * @param Profile        $profile                 Active Login Profile.
 	 * @param string         $redirect_to             Client-requested redirect (validated).
 	 * @param bool           $honor_profile_redirect  Whether the profile's `post_login_redirect` should override `$redirect_to`. AuthKit-REST callers leave this `true`; the legacy hosted-AuthKit callback passes `false` so the state-supplied URL still wins for that flow.
+	 * @param bool           $mfa_satisfied           Whether this response came from a completed second factor. `POST /auth/mfa/verify` passes `true` so an `enforce = always` profile accepts the login it just challenged.
 	 *
 	 * @return array|WP_Error
 	 *   On success: {
 	 *     'user'        => { id, email, display_name },
 	 *     'redirect_to' => string,
 	 *   }
-	 *   When MFA is required: {
-	 *     'mfa_required'                 => true,
-	 *     'pending_authentication_token' => string,
-	 *     'factors'                      => array,
+	 *   When WorkOS or the plugin's MFA policy asks for a code, or the
+	 *   user must enroll first (either mode): {
+	 *     'mfa_required' => true,
+	 *     'mfa_token'    => string,
+	 *     'enroll'       => bool,
+	 *     'factors'      => array,
 	 *   }
 	 *   When the email must be verified first: {
 	 *     'email_verification_required'  => true,
@@ -77,13 +87,23 @@ class LoginCompleter {
 	 *     'email'                        => string,
 	 *   }
 	 */
-	public function complete( $workos_response, Profile $profile, string $redirect_to = '', bool $honor_profile_redirect = true ) {
+	public function complete( $workos_response, Profile $profile, string $redirect_to = '', bool $honor_profile_redirect = true, bool $mfa_satisfied = false ) {
 		// WorkOS returns `organization_selection_required` when the
 		// authenticate call resolves to a user that belongs to multiple
 		// orgs without an org context. If this profile (or the global
 		// setting) has an org pinned, complete transparently via the
 		// organization-selection grant. With no pinned org we bail with a
 		// clear error — there is no in-shell org picker by design.
+		if ( is_wp_error( $workos_response ) ) {
+			$mfa = $this->mfa_step( $workos_response, $profile, $redirect_to, $honor_profile_redirect );
+			if ( is_wp_error( $mfa ) ) {
+				return $mfa;
+			}
+			if ( null !== $mfa ) {
+				return $mfa;
+			}
+		}
+
 		if ( is_wp_error( $workos_response ) ) {
 			$verification = $this->email_verification_step( $workos_response );
 			if ( null !== $verification ) {
@@ -98,43 +118,37 @@ class LoginCompleter {
 		}
 
 		// WorkOS signals a required second factor by returning a pending
-		// authentication token and/or an authentication_factor. Hand that
-		// state back to the React shell so it can run the MFA challenge
-		// step and then POST /auth/mfa/verify.
+		// authentication token and/or an authentication_factor. Park it and
+		// hand the React shell an `mfa_token`, so the challenge and verify
+		// routes only ever touch this sign-in's own factors.
 		if ( ! empty( $workos_response['pending_authentication_token'] ) ) {
-			$factors = $this->extract_factors( $workos_response );
+			return $this->workos_challenge(
+				(string) $workos_response['pending_authentication_token'],
+				$this->extract_factors( $workos_response ),
+				(string) ( $workos_response['user']['id'] ?? '' ),
+				$profile,
+				$redirect_to,
+				$honor_profile_redirect
+			);
+		}
 
-			// Enforce the profile's factor allowlist. If WorkOS surfaces a
-			// challenge for a factor type the admin has disabled on this
-			// profile, reject rather than completing via an unauthorized
-			// factor.
-			$allowed_types = $profile->get_mfa()['factors'] ?? [];
-			if ( ! empty( $allowed_types ) ) {
-				foreach ( $factors as $factor ) {
-					$type = (string) ( $factor['type'] ?? '' );
-					if ( '' !== $type && ! in_array( $type, $allowed_types, true ) ) {
-						return new WP_Error(
-							'workos_authkit_factor_not_allowed',
-							__( 'The multi-factor method returned is not permitted for this login.', 'integration-workos' ),
-							[ 'status' => 403 ]
-						);
-					}
-				}
-			}
-
-			return [
-				'mfa_required'                 => true,
-				'pending_authentication_token' => (string) $workos_response['pending_authentication_token'],
-				'factors'                      => $factors,
-			];
+		// A passkey, and by default an SSO sign-in, already counts as MFA.
+		$satisfied_by = '';
+		if ( ! $mfa_satisfied && is_array( $workos_response ) ) {
+			$satisfied_by  = App::container()->get( Policy::class )->satisfied_by_sign_in( $workos_response, $profile );
+			$mfa_satisfied = '' !== $satisfied_by;
 		}
 
 		// When the profile insists MFA is always required and WorkOS did
 		// not return a pending factor (i.e., the user has nothing enrolled
 		// or WorkOS is not enforcing org-level MFA), we must refuse to
 		// complete the login. Silently letting the user through would
-		// quietly break the admin's "MFA required" guarantee.
-		if ( Profile::MFA_ENFORCE_ALWAYS === ( $profile->get_mfa()['enforce'] ?? '' ) ) {
+		// quietly break the admin's "MFA required" guarantee. A response
+		// from a verified second factor has no pending token by design,
+		// so it is the one single-step success that may pass. In plugin
+		// mode the policy below handles `always` by asking for a code or an
+		// enrollment instead.
+		if ( ! $mfa_satisfied && ! $this->plugin_decides() && Profile::MFA_ENFORCE_ALWAYS === ( $profile->get_mfa()['enforce'] ?? '' ) ) {
 			return new WP_Error(
 				'workos_authkit_mfa_required',
 				__( 'This login requires multi-factor authentication, but no factor is enrolled on your account. Please enroll a factor and try again.', 'integration-workos' ),
@@ -165,7 +179,38 @@ class LoginCompleter {
 			return $entitlement;
 		}
 
+		if ( '' !== $satisfied_by && $this->plugin_decides() ) {
+			$this->note_step_skipped( $wp_user, $satisfied_by, $profile );
+		}
+
+		if ( ! $mfa_satisfied && $this->plugin_decides() ) {
+			$step = $this->plugin_mfa_step( $wp_user, $workos_response, $profile, $redirect_to, $honor_profile_redirect );
+			if ( null !== $step ) {
+				return $step;
+			}
+		}
+
+		return $this->finish( $workos_response, $wp_user, $profile, $redirect_to, $honor_profile_redirect );
+	}
+
+	/**
+	 * Sign the user in: store tokens, set the cookie, fire the login hooks.
+	 *
+	 * The last step of `complete()`, and the way a sign-in parked at the
+	 * plugin's MFA step finishes once its code checks out. Callers must
+	 * have run every gate first.
+	 *
+	 * @param array   $workos_response        WorkOS authenticate response.
+	 * @param WP_User $wp_user                Matching WP user.
+	 * @param Profile $profile                Active Login Profile.
+	 * @param string  $redirect_to            Client-requested redirect.
+	 * @param bool    $honor_profile_redirect Whether the profile's `post_login_redirect` wins.
+	 *
+	 * @return array { user, redirect_to }
+	 */
+	public function finish( array $workos_response, WP_User $wp_user, Profile $profile, string $redirect_to = '', bool $honor_profile_redirect = true ): array {
 		Login::store_tokens( $wp_user->ID, $workos_response );
+		VerifiedSessions::remember( (int) $wp_user->ID, $workos_response );
 
 		wp_set_auth_cookie( $wp_user->ID, true );
 		wp_set_current_user( $wp_user->ID );
@@ -240,6 +285,315 @@ class LoginCompleter {
 		}
 
 		return [];
+	}
+
+	/**
+	 * Whether the plugin's MFA policy decides who is challenged.
+	 *
+	 * @return bool
+	 */
+	private function plugin_decides(): bool {
+		return MfaSettings::MODE_PLUGIN === App::container()->get( MfaSettings::class )->mode();
+	}
+
+	/**
+	 * The plugin's MFA step, after WorkOS signed the user in.
+	 *
+	 * Asks the policy what this sign-in needs. For a code or an enrollment,
+	 * the WorkOS response is parked server-side and the browser gets an
+	 * `mfa_token` instead, so no session exists until the code checks out.
+	 *
+	 * @param WP_User $wp_user                Matching WP user.
+	 * @param array   $workos_response        WorkOS authenticate response.
+	 * @param Profile $profile                Active Login Profile.
+	 * @param string  $redirect_to            Client-requested redirect.
+	 * @param bool    $honor_profile_redirect Whether the profile's `post_login_redirect` wins.
+	 *
+	 * @return array|WP_Error|null MFA step, a refusal, or null to sign in.
+	 */
+	private function plugin_mfa_step( WP_User $wp_user, array $workos_response, Profile $profile, string $redirect_to, bool $honor_profile_redirect ) {
+		$policy   = App::container()->get( Policy::class );
+		$decision = $policy->decide( $wp_user->ID, $profile );
+		$factors  = [];
+
+		// Ask WorkOS rather than trust the mirrored flag: a factor added
+		// outside WordPress (or before this version) must still be
+		// challenged, and one removed there no longer is. list_factors()
+		// updates the flag to match, so the policy is asked again.
+		if ( Policy::BLOCK !== $decision ) {
+			$factors = App::container()->get( FactorService::class )->list_factors( $wp_user->ID );
+			if ( is_wp_error( $factors ) ) {
+				return $factors;
+			}
+
+			$decision = $policy->decide( $wp_user->ID, $profile );
+
+			// Only factors this profile allows can answer its challenge.
+			$factors = array_values(
+				array_filter(
+					$factors,
+					static fn( array $factor ): bool => $profile->allows_factor( (string) $factor['type'] )
+				)
+			);
+
+			// The user has factors, but none this profile can use (SMS
+			// only, say). A challenge with nothing to challenge becomes an
+			// enrollment.
+			if ( Policy::CHALLENGE === $decision && empty( $factors ) ) {
+				$decision = Policy::ENROLL;
+			}
+		}
+
+		if ( Policy::NONE === $decision ) {
+			return null;
+		}
+
+		if ( Policy::BLOCK === $decision ) {
+			EventLogger::log(
+				'mfa.blocked',
+				[
+					'user_id'  => $wp_user->ID,
+					'metadata' => [ 'profile' => $profile->get_slug() ],
+				]
+			);
+
+			/**
+			 * Fires when a sign-in is refused because its Login Profile can't
+			 * satisfy the user's MFA (the profile turns MFA off, or doesn't
+			 * allow TOTP, and the user has or needs a factor).
+			 *
+			 * @param int     $user_id WP user ID.
+			 * @param Profile $profile Login Profile.
+			 */
+			do_action( 'workos_mfa_blocked', $wp_user->ID, $profile );
+
+			/**
+			 * Filters the message shown when a sign-in is blocked by MFA policy.
+			 *
+			 * @param string  $message Message.
+			 * @param int     $user_id WP user ID.
+			 * @param Profile $profile Login Profile.
+			 */
+			$message = (string) apply_filters(
+				'workos_mfa_block_message',
+				__( 'Your account uses multi-factor authentication, which this sign-in page doesn’t support. Sign in from another page, or contact the site administrator.', 'integration-workos' ),
+				$wp_user->ID,
+				$profile
+			);
+
+			return new WP_Error( 'workos_mfa_blocked', $message, [ 'status' => 403 ] );
+		}
+
+		$enroll = Policy::ENROLL === $decision;
+		$token  = PendingLogin::park(
+			[
+				'kind'                   => PendingLogin::KIND_PLUGIN,
+				'profile'                => $profile->get_slug(),
+				'enroll'                 => $enroll,
+				'redirect_to'            => $redirect_to,
+				'honor_profile_redirect' => $honor_profile_redirect,
+				'user_id'                => (int) $wp_user->ID,
+				'response'               => $workos_response,
+				'factor_ids'             => $enroll ? [] : array_column( $factors, 'id' ),
+				'factors'                => $enroll ? [] : $this->public_factors( $factors ),
+			]
+		);
+
+		return [
+			'mfa_required' => true,
+			'mfa_token'    => $token,
+			'enroll'       => $enroll,
+			'factors'      => $enroll ? [] : $this->public_factors( $factors ),
+		];
+	}
+
+	/**
+	 * Record a sign-in whose method stood in for the plugin's code step.
+	 *
+	 * Only when the policy would otherwise have asked for a code or an
+	 * enrollment, so ordinary SSO sign-ins don't fill the log.
+	 *
+	 * @param WP_User $wp_user Matching WP user.
+	 * @param string  $method  WorkOS `authentication_method`.
+	 * @param Profile $profile Active Login Profile.
+	 *
+	 * @return void
+	 */
+	private function note_step_skipped( WP_User $wp_user, string $method, Profile $profile ): void {
+		$decision = App::container()->get( Policy::class )->decide( $wp_user->ID, $profile );
+		if ( Policy::CHALLENGE !== $decision && Policy::ENROLL !== $decision ) {
+			return;
+		}
+
+		EventLogger::log(
+			'mfa.step_skipped',
+			[
+				'user_id'  => $wp_user->ID,
+				'metadata' => [
+					'method'  => $method,
+					'profile' => $profile->get_slug(),
+				],
+			]
+		);
+
+		/**
+		 * Fires when a sign-in skips the plugin's code step because its
+		 * method already counts as MFA (a passkey, or a trusted SSO).
+		 *
+		 * @param int     $user_id WP user ID.
+		 * @param string  $method  WorkOS `authentication_method`.
+		 * @param Profile $profile Login Profile.
+		 */
+		do_action( 'workos_mfa_step_skipped', $wp_user->ID, $method, $profile );
+	}
+
+	/**
+	 * Factor fields the browser needs.
+	 *
+	 * @param array $factors Factors from FactorService::list_factors().
+	 *
+	 * @return array List of `{ id, type }`.
+	 */
+	private function public_factors( array $factors ): array {
+		return array_map(
+			static function ( array $factor ): array {
+				return [
+					'id'   => (string) $factor['id'],
+					'type' => (string) $factor['type'],
+				];
+			},
+			$factors
+		);
+	}
+
+	/**
+	 * The MFA step, when WorkOS asks for one.
+	 *
+	 * Both steps park WorkOS's pending token and hand the browser an
+	 * `mfa_token`. `mfa_challenge` keeps the factors WorkOS named;
+	 * `mfa_enrollment` keeps the WorkOS user, to enroll. Without a WorkOS
+	 * user in the error there's nothing to enroll, so it's refused.
+	 *
+	 * @param WP_Error $error                  Error from the WorkOS authenticate call.
+	 * @param Profile  $profile                Active Login Profile.
+	 * @param string   $redirect_to            Client-requested redirect.
+	 * @param bool     $honor_profile_redirect Whether the profile's `post_login_redirect` wins.
+	 *
+	 * @return array|WP_Error|null The MFA step, a refusal, or null for any other error.
+	 */
+	private function mfa_step( WP_Error $error, Profile $profile, string $redirect_to, bool $honor_profile_redirect ) {
+		$code = MfaStep::code( $error );
+		if ( '' === $code ) {
+			return null;
+		}
+
+		$body          = MfaStep::body( $error );
+		$pending_token = (string) ( $body['pending_authentication_token'] ?? '' );
+		if ( '' === $pending_token ) {
+			return null;
+		}
+
+		$workos_user = isset( $body['user'] ) && is_array( $body['user'] ) ? $body['user'] : [];
+		if ( MfaStep::ENROLLMENT === $code && ! empty( $workos_user['id'] ) && $profile->allows_factor( Profile::FACTOR_TOTP ) ) {
+			$token = PendingLogin::park(
+				[
+					'kind'                         => PendingLogin::KIND_WORKOS,
+					'profile'                      => $profile->get_slug(),
+					'enroll'                       => true,
+					'redirect_to'                  => $redirect_to,
+					'honor_profile_redirect'       => $honor_profile_redirect,
+					'pending_authentication_token' => $pending_token,
+					'workos_user_id'               => (string) $workos_user['id'],
+					'email'                        => (string) ( $workos_user['email'] ?? '' ),
+				]
+			);
+
+			return [
+				'mfa_required' => true,
+				'mfa_token'    => $token,
+				'enroll'       => true,
+				'factors'      => [],
+			];
+		}
+
+		if ( MfaStep::ENROLLMENT === $code ) {
+			return new WP_Error(
+				'workos_authkit_mfa_enrollment_required',
+				__( 'This account must set up multi-factor authentication before it can sign in. Contact the site administrator for help.', 'integration-workos' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		return $this->workos_challenge(
+			$pending_token,
+			isset( $body['authentication_factors'] ) && is_array( $body['authentication_factors'] ) ? $body['authentication_factors'] : [],
+			(string) ( $workos_user['id'] ?? '' ),
+			$profile,
+			$redirect_to,
+			$honor_profile_redirect
+		);
+	}
+
+	/**
+	 * Park a sign-in WorkOS wants a code for.
+	 *
+	 * The browser gets an `mfa_token`, never WorkOS's pending token, and
+	 * may challenge only the factors WorkOS named for this sign-in. Factors
+	 * of a type the profile doesn't allow refuse the sign-in rather than
+	 * completing through a method the admin turned off.
+	 *
+	 * @param string  $pending_token          WorkOS pending authentication token.
+	 * @param array   $factors                Factors WorkOS returned.
+	 * @param string  $workos_user_id         WorkOS user, when WorkOS named one (for the per-account code limit).
+	 * @param Profile $profile                Active Login Profile.
+	 * @param string  $redirect_to            Client-requested redirect.
+	 * @param bool    $honor_profile_redirect Whether the profile's `post_login_redirect` wins.
+	 *
+	 * @return array|WP_Error
+	 */
+	private function workos_challenge( string $pending_token, array $factors, string $workos_user_id, Profile $profile, string $redirect_to, bool $honor_profile_redirect ) {
+		$allowed = (array) ( $profile->get_mfa()['factors'] ?? [] );
+		$listed  = [];
+		foreach ( $factors as $factor ) {
+			if ( ! is_array( $factor ) || empty( $factor['id'] ) ) {
+				continue;
+			}
+
+			$type = (string) ( $factor['type'] ?? '' );
+			if ( ! empty( $allowed ) && '' !== $type && ! in_array( $type, $allowed, true ) ) {
+				return new WP_Error(
+					'workos_authkit_factor_not_allowed',
+					__( 'The multi-factor method returned is not permitted for this login.', 'integration-workos' ),
+					[ 'status' => 403 ]
+				);
+			}
+
+			$listed[] = [
+				'id'   => (string) $factor['id'],
+				'type' => $type,
+			];
+		}
+
+		$token = PendingLogin::park(
+			[
+				'kind'                         => PendingLogin::KIND_WORKOS,
+				'profile'                      => $profile->get_slug(),
+				'enroll'                       => false,
+				'redirect_to'                  => $redirect_to,
+				'honor_profile_redirect'       => $honor_profile_redirect,
+				'pending_authentication_token' => $pending_token,
+				'workos_user_id'               => $workos_user_id,
+				'factor_ids'                   => array_column( $listed, 'id' ),
+				'factors'                      => $listed,
+			]
+		);
+
+		return [
+			'mfa_required' => true,
+			'mfa_token'    => $token,
+			'enroll'       => false,
+			'factors'      => $listed,
+		];
 	}
 
 	/**

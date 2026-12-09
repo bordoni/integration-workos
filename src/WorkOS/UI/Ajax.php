@@ -7,7 +7,9 @@
 
 namespace WorkOS\UI;
 
+use WorkOS\Auth\AuthKit\MfaStep;
 use WorkOS\Auth\Deactivation;
+use WorkOS\Mfa\PasswordGuard;
 use WorkOS\Auth\Login;
 use WorkOS\Sync\UserSync;
 use WorkOS\Vendor\StellarWP\SuperGlobals\SuperGlobals;
@@ -46,6 +48,12 @@ class Ajax {
 
 		$result = workos()->api()->authenticate_with_password( $email, $password );
 
+		// The login button only takes an email and password, so it can't
+		// collect a second factor. Say so instead of echoing WorkOS's error.
+		if ( MfaStep::is_mfa_error( $result ) ) {
+			wp_send_json_error( [ 'message' => MfaStep::unsupported_error()->get_error_message() ], 403 );
+		}
+
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( [ 'message' => $result->get_error_message() ] );
 		}
@@ -59,6 +67,10 @@ class Ajax {
 
 		if ( Deactivation::is_deactivated( $wp_user->ID ) ) {
 			wp_send_json_error( [ 'message' => Deactivation::error()->get_error_message() ], 403 );
+		}
+
+		if ( \WorkOS\App::container()->get( PasswordGuard::class )->must_use_mfa( $wp_user->ID ) ) {
+			wp_send_json_error( [ 'message' => MfaStep::unsupported_error()->get_error_message() ], 403 );
 		}
 
 		Login::store_tokens( $wp_user->ID, $result );

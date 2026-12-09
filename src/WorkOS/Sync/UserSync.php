@@ -416,7 +416,17 @@ class UserSync {
 			return false;
 		}
 
-		$protected = Config::is_relink_protection_enabled();
+		/**
+		 * Filters whether Re-link Protection applies to a WP user.
+		 *
+		 * The MFA module turns it on for users who have or need MFA, so a
+		 * different WorkOS identity with the same email can't take over the
+		 * account and skip its second factor.
+		 *
+		 * @param bool $protected  Default: the Re-link Protection setting.
+		 * @param int  $wp_user_id WP user ID.
+		 */
+		$protected = (bool) apply_filters( 'workos_relink_protected', Config::is_relink_protection_enabled(), $wp_user_id );
 
 		// Only the checks below need the lock. With both off there are none
 		// (the caller owns them), and nothing changes.

@@ -87,10 +87,25 @@ export interface AuthFactor {
 	[key: string]: unknown;
 }
 
+/**
+ * The MFA step. Carries the plugin's `mfa_token`, whether WorkOS or the
+ * plugin's MFA policy asked for the code. `pending_authentication_token`
+ * is only sent by servers older than 1.1.0.
+ */
 export interface MfaRequired {
 	mfa_required: true;
-	pending_authentication_token: string;
+	pending_authentication_token?: string;
+	mfa_token?: string;
+	enroll?: boolean;
 	factors: AuthFactor[];
+}
+
+export interface MfaEnrollment {
+	factor_id: string;
+	challenge_id: string;
+	qr_code: string;
+	secret: string;
+	otpauth_uri: string;
 }
 
 export type AuthResult = LoginSuccess | MfaRequired;
@@ -170,6 +185,7 @@ export type Step =
 	| 'magic_verify'
 	| 'email_verify'
 	| 'mfa'
+	| 'mfa_enroll'
 	| 'signup'
 	| 'signup_verify'
 	| 'reset'

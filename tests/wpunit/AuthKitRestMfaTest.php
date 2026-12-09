@@ -11,6 +11,7 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
 use WorkOS\Auth\AuthKit\LoginCompleter;
 use WorkOS\Auth\AuthKit\Nonce;
 use WorkOS\Auth\AuthKit\Profile;
+use WorkOS\Mfa\PendingLogin;
 use WP_REST_Request;
 use WP_REST_Response;
 use WorkOS\Auth\AuthKit\ProfileRepository;
@@ -161,6 +162,23 @@ class AuthKitRestMfaTest extends WPTestCase {
 		return rest_get_server()->dispatch( $request );
 	}
 
+	/**
+	 * Park a sign-in WorkOS asked a code for, as LoginCompleter does.
+	 */
+	private function park_workos( string $profile_slug, string $pending_token, array $challenges = [] ): string {
+		return PendingLogin::park(
+			[
+				'kind'                         => PendingLogin::KIND_WORKOS,
+				'profile'                      => $profile_slug,
+				'pending_authentication_token' => $pending_token,
+				'workos_user_id'               => 'user_' . $pending_token,
+				'factor_ids'                   => [ 'factor_123' ],
+				'factors'                      => [ [ 'id' => 'factor_123', 'type' => 'totp' ] ],
+				'challenges'                   => $challenges,
+			]
+		);
+	}
+
 	// --------------------------- /auth/mfa/challenge ---------------------------
 
 	public function test_challenge_requires_factor_id(): void {
@@ -176,10 +194,30 @@ class AuthKitRestMfaTest extends WPTestCase {
 
 	public function test_challenge_returns_challenge_id_on_success(): void {
 		$this->queue_response(
-			'/user_management/auth_factors/',
+			'/auth/factors/factor_123/challenge',
 			[ 'id' => 'challenge_abc', 'expires_at' => '2030-01-01T00:00:00Z' ]
 		);
 
+		$response = $this->dispatch_with_nonce(
+			'POST',
+			'/workos/v1/auth/mfa/challenge',
+			[
+				'profile'   => 'mfa-on',
+				'factor_id' => 'factor_123',
+				'mfa_token' => $this->park_workos( 'mfa-on', 'pat_1' ),
+			],
+			'mfa-on'
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'challenge_abc', $response->get_data()['challenge_id'] );
+	}
+
+	/**
+	 * Without a parked sign-in, nobody may challenge a factor: the route
+	 * would otherwise send codes to (and rate-limit) any factor ID.
+	 */
+	public function test_challenge_requires_a_parked_sign_in(): void {
 		$response = $this->dispatch_with_nonce(
 			'POST',
 			'/workos/v1/auth/mfa/challenge',
@@ -187,8 +225,9 @@ class AuthKitRestMfaTest extends WPTestCase {
 			'mfa-on'
 		);
 
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'challenge_abc', $response->get_data()['challenge_id'] );
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'workos_authkit_mfa_expired', $response->get_data()['code'] );
+		$this->assertEmpty( $this->captured );
 	}
 
 	// --------------------------- /auth/mfa/verify ---------------------------
@@ -197,11 +236,38 @@ class AuthKitRestMfaTest extends WPTestCase {
 		$response = $this->dispatch_with_nonce(
 			'POST',
 			'/workos/v1/auth/mfa/verify',
-			[ 'profile' => 'mfa-on', 'code' => '111111' ],
+			[
+				'profile'   => 'mfa-on',
+				'code'      => '111111',
+				'mfa_token' => $this->park_workos( 'mfa-on', 'pat_1', [ 'chal_1' ] ),
+			],
 			'mfa-on'
 		);
 
 		$this->assertSame( 400, $response->get_status() );
+	}
+
+	/**
+	 * WorkOS's pending token alone no longer finishes a sign-in: the
+	 * browser never sees it, and a client-chosen challenge can't be paired
+	 * with someone else's.
+	 */
+	public function test_verify_refuses_a_bare_pending_token(): void {
+		$response = $this->dispatch_with_nonce(
+			'POST',
+			'/workos/v1/auth/mfa/verify',
+			[
+				'profile'                      => 'mfa-on',
+				'pending_authentication_token' => 'pat_1',
+				'authentication_challenge_id'  => 'chal_1',
+				'code'                         => '123456',
+			],
+			'mfa-on'
+		);
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'workos_authkit_mfa_expired', $response->get_data()['code'] );
+		$this->assertEmpty( $this->captured );
 	}
 
 	public function test_verify_completes_login_on_success(): void {
@@ -218,10 +284,10 @@ class AuthKitRestMfaTest extends WPTestCase {
 			'POST',
 			'/workos/v1/auth/mfa/verify',
 			[
-				'profile'                       => 'mfa-on',
-				'pending_authentication_token'  => 'pat_1',
-				'authentication_challenge_id'   => 'chal_1',
-				'code'                          => '123456',
+				'profile'                     => 'mfa-on',
+				'mfa_token'                   => $this->park_workos( 'mfa-on', 'pat_1', [ 'chal_1' ] ),
+				'authentication_challenge_id' => 'chal_1',
+				'code'                        => '123456',
 			],
 			'mfa-on'
 		);
@@ -237,6 +303,88 @@ class AuthKitRestMfaTest extends WPTestCase {
 		$this->assertNotEmpty( $auth_calls );
 		$body = json_decode( (string) array_values( $auth_calls )[0]['body'], true );
 		$this->assertSame( 'urn:workos:oauth:grant-type:mfa-totp', $body['grant_type'] );
+	}
+
+	/**
+	 * A verified second factor completes on an `enforce = always` profile.
+	 *
+	 * The TOTP grant answers without a pending token, which the `always`
+	 * check used to read as "no factor enrolled" and refuse.
+	 */
+	public function test_verify_completes_login_on_enforce_always_profile(): void {
+		$this->save_always_profile();
+
+		$this->queue_response(
+			'/user_management/authenticate',
+			[
+				'access_token'  => 'eyJhbGciOi.eyJzdWIiOiJ1c2VyX2Fsd2F5cyIsImV4cCI6OTk5OTk5OTk5OX0.sig',
+				'refresh_token' => 'rt_always',
+				'user'          => [ 'id' => 'user_always', 'email' => 'always@example.com' ],
+			]
+		);
+
+		$response = $this->dispatch_with_nonce(
+			'POST',
+			'/workos/v1/auth/mfa/verify',
+			[
+				'profile'                     => 'mfa-always',
+				'mfa_token'                   => $this->park_workos( 'mfa-always', 'pat_always', [ 'chal_always' ] ),
+				'authentication_challenge_id' => 'chal_always',
+				'code'                        => '123456',
+			],
+			'mfa-always'
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'always@example.com', $response->get_data()['user']['email'] );
+	}
+
+	/**
+	 * A wrong code on an `always` profile still fails: the satisfied flag
+	 * only matters once WorkOS has accepted the code.
+	 */
+	public function test_verify_wrong_code_on_enforce_always_profile_fails(): void {
+		$this->save_always_profile();
+
+		$this->queue_response(
+			'/user_management/authenticate',
+			[
+				'code'    => 'authentication_challenge_failed',
+				'message' => 'The code is incorrect.',
+			],
+			400
+		);
+
+		$response = $this->dispatch_with_nonce(
+			'POST',
+			'/workos/v1/auth/mfa/verify',
+			[
+				'profile'                     => 'mfa-always',
+				'mfa_token'                   => $this->park_workos( 'mfa-always', 'pat_always', [ 'chal_always' ] ),
+				'authentication_challenge_id' => 'chal_always',
+				'code'                        => '000000',
+			],
+			'mfa-always'
+		);
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 0, get_current_user_id() );
+	}
+
+	private function save_always_profile(): void {
+		$this->repository->save(
+			Profile::from_array(
+				[
+					'slug'    => 'mfa-always',
+					'title'   => 'MFA Always',
+					'methods' => [ Profile::METHOD_PASSWORD ],
+					'mfa'     => [
+						'enforce' => Profile::MFA_ENFORCE_ALWAYS,
+						'factors' => [ Profile::FACTOR_TOTP ],
+					],
+				]
+			)
+		);
 	}
 
 	// --------------------------- /auth/mfa/factors ---------------------------
@@ -293,11 +441,20 @@ class AuthKitRestMfaTest extends WPTestCase {
 		$this->queue_response(
 			'/user_management/users/user_mfa_2/auth_factors',
 			[
-				'id'   => 'factor_totp',
-				'totp' => [
-					'qr_code' => 'data:image/png;base64,AAA',
-					'secret'  => 'SECRETBASE32',
-					'uri'     => 'otpauth://totp/Acme:alice@example.com?secret=SECRETBASE32',
+				'authentication_factor'    => [
+					'object' => 'authentication_factor',
+					'id'     => 'factor_totp',
+					'type'   => 'totp',
+					'totp'   => [
+						'qr_code' => 'data:image/png;base64,AAA',
+						'secret'  => 'SECRETBASE32',
+						'uri'     => 'otpauth://totp/Acme:alice@example.com?secret=SECRETBASE32',
+					],
+				],
+				'authentication_challenge' => [
+					'object'                   => 'authentication_challenge',
+					'id'                       => 'auth_challenge_enroll',
+					'authentication_factor_id' => 'factor_totp',
 				],
 			],
 			201
@@ -313,6 +470,8 @@ class AuthKitRestMfaTest extends WPTestCase {
 		$this->assertSame( 201, $response->get_status() );
 		$data = $response->get_data();
 		$this->assertSame( 'factor_totp', $data['factor_id'] );
+		$this->assertSame( 'auth_challenge_enroll', $data['challenge_id'] );
+		$this->assertSame( 'data:image/png;base64,AAA', $data['qr_code'] );
 		$this->assertSame( 'SECRETBASE32', $data['secret'] );
 		$this->assertStringStartsWith( 'otpauth://', $data['otpauth_uri'] );
 	}
@@ -372,12 +531,15 @@ class AuthKitRestMfaTest extends WPTestCase {
 				],
 			]
 		);
-		$this->queue_response( '/user_management/auth_factors/factor_x', [] );
+		// A current code from the factor proves it's the owner.
+		$this->queue_response( '/auth/factors/factor_x/challenge', [ 'id' => 'challenge_del' ] );
+		$this->queue_response( '/auth/challenges/challenge_del/verify', [ 'challenge' => [ 'id' => 'challenge_del', 'authentication_factor_id' => 'factor_x' ], 'valid' => true ] );
+		$this->queue_response( '/auth/factors/factor_x', [] );
 
 		$response = $this->dispatch_with_nonce(
 			'POST',
 			'/workos/v1/auth/mfa/factor/delete',
-			[ 'profile' => 'mfa-on', 'factor_id' => 'factor_x' ],
+			[ 'profile' => 'mfa-on', 'factor_id' => 'factor_x', 'code' => '123456' ],
 			'mfa-on'
 		);
 
@@ -389,6 +551,30 @@ class AuthKitRestMfaTest extends WPTestCase {
 			static fn( array $c ) => $c['method'] === 'DELETE' && str_contains( $c['url'], 'factor_x' )
 		);
 		$this->assertNotEmpty( $delete_calls );
+	}
+
+	public function test_delete_factor_requires_a_code(): void {
+		$user_id = self::factory()->user->create();
+		update_user_meta( $user_id, '_workos_user_id', 'user_del' );
+		wp_set_current_user( $user_id );
+
+		$this->queue_response(
+			'/user_management/users/user_del/auth_factors',
+			[ 'data' => [ [ 'id' => 'factor_x', 'type' => 'totp' ] ] ]
+		);
+
+		$response = $this->dispatch_with_nonce(
+			'POST',
+			'/workos/v1/auth/mfa/factor/delete',
+			[ 'profile' => 'mfa-on', 'factor_id' => 'factor_x' ],
+			'mfa-on'
+		);
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'workos_mfa_invalid_code', $response->get_data()['code'] );
+		$this->assertEmpty(
+			array_filter( $this->captured, static fn( array $c ) => 'DELETE' === $c['method'] )
+		);
 	}
 
 	public function test_delete_factor_rejects_other_users_factor(): void {
@@ -435,7 +621,7 @@ class AuthKitRestMfaTest extends WPTestCase {
 			'mfa-on'
 		);
 
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'workos_authkit_no_workos_user', $response->get_data()['code'] );
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertSame( 'workos_mfa_user_not_linked', $response->get_data()['code'] );
 	}
 }

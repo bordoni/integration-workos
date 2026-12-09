@@ -11,6 +11,7 @@ use WorkOS\App;
 use WorkOS\Auth\AuthKit\Profile;
 use WorkOS\Auth\AuthKit\ProfileRepository;
 use WorkOS\Config;
+use WorkOS\Mfa\Settings as MfaSettings;
 use WorkOS\Options\Options;
 use WorkOS\Options\Production;
 use WorkOS\Options\Staging;
@@ -726,6 +727,43 @@ class Settings {
 			]
 		);
 
+		add_settings_field(
+			'workos_env_mfa_mode',
+			__( 'Two-Step Verification', 'integration-workos' ),
+			[ $this, 'render_select' ],
+			'workos',
+			'workos_auth',
+			[
+				'name'    => $this->env_option( MfaSettings::OPTION_MODE ),
+				'options' => [
+					MfaSettings::MODE_PLUGIN => __( 'WordPress decides — per user, role and Login Profile (Recommended)', 'integration-workos' ),
+					MfaSettings::MODE_WORKOS => __( 'WorkOS decides — MFA is set to Required in the WorkOS dashboard', 'integration-workos' ),
+					MfaSettings::MODE_OFF    => __( 'Off — WordPress asks nobody for a code', 'integration-workos' ),
+				],
+			]
+		);
+
+		add_settings_field(
+			'workos_env_mfa_required_roles',
+			__( 'Require Two-Step Verification', 'integration-workos' ),
+			[ $this, 'render_mfa_required_roles' ],
+			'workos',
+			'workos_auth'
+		);
+
+		add_settings_field(
+			'workos_env_mfa_trust_sso',
+			__( 'SSO and Two-Step Verification', 'integration-workos' ),
+			[ $this, 'render_checkbox' ],
+			'workos',
+			'workos_auth',
+			[
+				'name'    => $this->env_option( MfaSettings::OPTION_TRUST_SSO ),
+				'label'   => __( 'Don’t ask for a code after an SSO sign-in: the company’s identity provider runs its own MFA. Passkey sign-ins never ask, since a passkey counts as both steps.', 'integration-workos' ),
+				'default' => true,
+			]
+		);
+
 		// --- Audit Logging section ---
 		add_settings_section(
 			'workos_audit',
@@ -1363,6 +1401,33 @@ class Settings {
 			);
 		}
 		echo '</select>';
+	}
+
+	/**
+	 * Render the roles that must use two-step verification.
+	 *
+	 * A hidden empty value keeps an all-unchecked submit from leaving the
+	 * old list in place.
+	 *
+	 * @return void
+	 */
+	public function render_mfa_required_roles(): void {
+		$name     = $this->env_option( MfaSettings::OPTION_REQUIRED_ROLES );
+		$selected = (array) $this->get_field_value( $name, [] );
+
+		printf( '<input type="hidden" name="%s[]" value="" />', esc_attr( $name ) );
+		echo '<fieldset>';
+		foreach ( wp_roles()->get_names() as $role => $label ) {
+			printf(
+				'<label style="margin-right:1em"><input type="checkbox" name="%s[]" value="%s" %s /> %s</label> ',
+				esc_attr( $name ),
+				esc_attr( $role ),
+				checked( in_array( $role, $selected, true ), true, false ),
+				esc_html( translate_user_role( $label ) )
+			);
+		}
+		echo '</fieldset>';
+		echo '<p class="description">' . esc_html__( 'Members of these roles must use an authenticator app. Those without one set it up at their next sign-in. Applies when WordPress decides; you can also require it per user on their profile.', 'integration-workos' ) . '</p>';
 	}
 
 	/**
@@ -2328,6 +2393,7 @@ class Settings {
 			'login_mode'         => [ 'custom', 'redirect', 'headless' ],
 			'deprovision_action' => [ 'deactivate', 'demote', 'delete' ],
 			'role_sync_schedule' => array_keys( RoleSyncCheck::SCHEDULES ),
+			'mfa_mode'           => MfaSettings::modes(),
 		];
 		foreach ( $choices as $key => $allowed ) {
 			if ( isset( $input[ $key ] ) && in_array( $input[ $key ], $allowed, true ) ) {
@@ -2336,7 +2402,7 @@ class Settings {
 		}
 
 		// Boolean fields.
-		$bool_keys = [ 'allow_password_fallback', 'audit_logging_enabled', 'wp_password_fallback_email_confirmation', 'allow_magic_code_registration', 'allow_legacy_magic_code_registration', 'relink_protection', 'require_linked_identity' ];
+		$bool_keys = [ 'allow_password_fallback', 'audit_logging_enabled', 'wp_password_fallback_email_confirmation', 'allow_magic_code_registration', 'allow_legacy_magic_code_registration', 'relink_protection', 'require_linked_identity', MfaSettings::OPTION_TRUST_SSO ];
 		foreach ( $bool_keys as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$sanitized[ $key ] = rest_sanitize_boolean( $input[ $key ] );
@@ -2347,6 +2413,13 @@ class Settings {
 		if ( isset( $input['identity_gate_profile'] ) ) {
 			$slug                               = sanitize_title( $input['identity_gate_profile'] );
 			$sanitized['identity_gate_profile'] = '' !== $slug ? $slug : Profile::DEFAULT_SLUG;
+		}
+
+		// Roles that must use two-step verification.
+		if ( isset( $input[ MfaSettings::OPTION_REQUIRED_ROLES ] ) ) {
+			$sanitized[ MfaSettings::OPTION_REQUIRED_ROLES ] = array_values(
+				array_intersect( (array) $input[ MfaSettings::OPTION_REQUIRED_ROLES ], array_keys( wp_roles()->get_names() ) )
+			);
 		}
 
 		// Integer fields.

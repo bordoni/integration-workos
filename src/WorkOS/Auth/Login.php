@@ -7,10 +7,15 @@
 
 namespace WorkOS\Auth;
 
+use WorkOS\Auth\AuthKit\FrontendRoute;
 use WorkOS\Auth\AuthKit\LoginCompleter;
+use WorkOS\Auth\AuthKit\MfaStep;
 use WorkOS\Auth\AuthKit\Profile;
 use WorkOS\Auth\AuthKit\ProfileRepository;
+use WorkOS\Mfa\PasswordGuard;
+use WorkOS\Mfa\PendingLogin;
 use WorkOS\Vendor\StellarWP\SuperGlobals\SuperGlobals;
+use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,6 +23,13 @@ defined( 'ABSPATH' ) || exit;
  * Handles both AuthKit redirect and headless API authentication flows.
  */
 class Login {
+
+	/**
+	 * Refusal the headless filter raised for the current `authenticate` run.
+	 *
+	 * @var WP_Error|null
+	 */
+	private ?WP_Error $refusal = null;
 
 	/**
 	 * Constructor — registers hooks.
@@ -28,6 +40,9 @@ class Login {
 
 		// Headless mode: authenticate filter.
 		add_filter( 'authenticate', [ $this, 'authenticate_headless' ], 10, 3 );
+
+		// Re-assert a headless refusal after WP's own password handlers.
+		add_filter( 'authenticate', [ $this, 'enforce_refusal' ], 99 );
 
 		// Register callback rewrite.
 		add_action( 'init', [ self::class, 'register_rewrite' ] );
@@ -145,6 +160,15 @@ class Login {
 
 		$result = workos()->api()->authenticate_with_password( $email, $password );
 
+		// WorkOS accepted the password but wants a second factor this form
+		// can't collect. Refuse, and keep refusing past WP's own password
+		// check at priority 20: it ignores an earlier WP_Error, so letting
+		// it run would sign the user in without MFA.
+		if ( MfaStep::is_mfa_error( $result ) ) {
+			$this->refusal = MfaStep::unsupported_error();
+			return $this->refusal;
+		}
+
 		if ( is_wp_error( $result ) ) {
 			// Don't block fallback — just return $user to let WP try next.
 			return $user;
@@ -155,6 +179,16 @@ class Login {
 
 		if ( is_wp_error( $wp_user ) ) {
 			return $wp_user;
+		}
+
+		// A user who has or needs the plugin's MFA can't finish here, and
+		// this attempt mustn't overwrite their stored WorkOS session or
+		// look like a login to `workos_user_authenticated` listeners.
+		// PasswordGuard would refuse at priority 100 anyway; refusing now
+		// keeps the tokens and the hook out of it.
+		if ( \WorkOS\App::container()->get( PasswordGuard::class )->must_use_mfa( (int) $wp_user->ID ) ) {
+			$this->refusal = MfaStep::unsupported_error();
+			return $this->refusal;
 		}
 
 		// Store tokens.
@@ -174,6 +208,31 @@ class Login {
 		do_action( 'workos_user_authenticated', $wp_user->ID, $result );
 
 		return $wp_user;
+	}
+
+	/**
+	 * Re-apply a refusal raised by `authenticate_headless()`.
+	 *
+	 * Core's `wp_authenticate_username_password()` and
+	 * `wp_authenticate_email_password()` only short-circuit on a WP_User,
+	 * so a WP_Error returned at priority 10 doesn't stop them from
+	 * checking the WordPress password. Running last puts the refusal back.
+	 * The refusal is cleared once used, so it never leaks into a later
+	 * `authenticate` run in the same request.
+	 *
+	 * @param \WP_User|\WP_Error|null $user Result so far.
+	 *
+	 * @return \WP_User|\WP_Error|null
+	 */
+	public function enforce_refusal( $user ) {
+		if ( null === $this->refusal ) {
+			return $user;
+		}
+
+		$refusal       = $this->refusal;
+		$this->refusal = null;
+
+		return $refusal;
 	}
 
 	/**
@@ -271,7 +330,18 @@ class Login {
 			);
 		}
 
-		// Step-up auth shouldn't normally surface here — the hosted UI runs
+		// The plugin's MFA policy wants a code (or an enrollment) the hosted
+		// page didn't ask for. The sign-in is parked; finish it on the
+		// profile's AuthKit page, which renders just the MFA step. The URL
+		// carries a one-time resume code, not the token itself.
+		if ( ! empty( $outcome['mfa_token'] ) ) {
+			nocache_headers();
+			header( 'Referrer-Policy: no-referrer' );
+			wp_safe_redirect( FrontendRoute::url_for_profile( $profile, [ 'workos_mfa' => PendingLogin::handoff( (string) $outcome['mfa_token'] ) ] ) );
+			exit;
+		}
+
+		// WorkOS's own step-up shouldn't surface here — the hosted UI runs
 		// MFA before issuing the code — but if WorkOS does return it,
 		// refuse rather than silently completing the login.
 		if ( ! empty( $outcome['mfa_required'] ) ) {
