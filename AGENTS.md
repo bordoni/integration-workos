@@ -168,7 +168,7 @@ Per-environment constants (take priority over generic):
 | `src/WorkOS/Api/Client.php` | WorkOS API client wrapper |
 | **Sync** | |
 | `src/WorkOS/Sync/Controller.php` | Sync controller |
-| `src/WorkOS/Sync/UserSync.php` | User sync (inbound/outbound) |
+| `src/WorkOS/Sync/UserSync.php` | User sync (inbound/outbound). When a pushed WP user's email already belongs to a WorkOS user (`email_not_available`), stores `_workos_pending_match` (not a link; cleared on link) and fires `workos_user_push_failed`; `workos_push_user_email_verified` filters `email_verified` on push. See [`docs/identity-linking.md`](docs/identity-linking.md). |
 | `src/WorkOS/Sync/UserLinks.php` | WorkOS user ID → WP user lookups through `{base_prefix}workos_user_links` (indexed), mirrored from the `_workos_user_id` meta by the user meta hooks and filled by the v4 schema upgrade. `find()` / `find_many()` check every hit against the meta and use the meta until the table is filled (`workos_user_links_ready`). Writes to the meta that skip the meta API (raw SQL) aren't seen; `UserLinks::rebuild()` refills. |
 | `src/WorkOS/Sync/LinkLock.php` | Short per-WorkOS-ID lock that `UserSync::link_user()` holds from its checks to the write (when Re-link Protection is on or `--force`), so two requests can't link one WorkOS user to two WP users. MySQL `GET_LOCK()`, falling back to an `INSERT IGNORE` options row when it returns NULL. Timeout `workos_link_lock_timeout` (5 s) → `WP_Error`, logged; the link fails. |
 | `src/WorkOS/Sync/RoleMapper.php` | WorkOS role → WP role mapping |
@@ -379,6 +379,7 @@ tests/
     ├── UserSyncLinkLockTest.php                    # Link lock: second caller refused, release on success/exception, timeout, options-row fallback
     ├── UserSyncRelinkProtectionTest.php            # Re-link Protection: refuse/force/actions, sign-in, webhook, directory sync
     ├── UserSyncPushTest.php                        # Outbound user sync tests
+    ├── UserSyncPushEmailTakenTest.php              # Push/manual sync on `email_not_available`: pending match, `workos_user_push_failed`, clearing on link, `workos_push_user_email_verified`
     ├── UserSyncResyncTest.php                      # User re-sync tests
     ├── WebhookReceiverTest.php                     # Webhook receiver tests
     └── WebhookSignatureTest.php                    # Webhook signature verification tests
