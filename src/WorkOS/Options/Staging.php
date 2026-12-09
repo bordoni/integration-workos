@@ -32,7 +32,7 @@ class Staging extends Options {
 			'organization_id'                         => '',
 			'environment_id'                          => '',
 			'login_mode'                              => 'custom',
-			'allow_password_fallback'                 => true,
+			'allow_password_fallback'                 => false,
 			'wp_password_fallback_email_confirmation' => true,
 			'deprovision_action'                      => 'deactivate',
 			'reassign_user'                           => 0,

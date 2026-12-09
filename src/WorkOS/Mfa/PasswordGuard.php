@@ -32,8 +32,8 @@ defined( 'ABSPATH' ) || exit;
  * sign-ins in one request.
  *
  * In `workos` mode WorkOS asks for the code, but a WordPress password
- * never reaches WorkOS. Sites in that mode should turn off the password
- * fallback.
+ * never reaches WorkOS, so every user linked to WorkOS is refused: the
+ * plugin can't tell which of them WorkOS would challenge.
  */
 class PasswordGuard {
 
@@ -157,24 +157,32 @@ class PasswordGuard {
 	/**
 	 * Whether a password-only sign-in would skip this user's MFA.
 	 *
-	 * True when the user has a factor or must use MFA, and, for a user
-	 * linked to WorkOS, when the default Login Profile would ask for a code
-	 * or an enrollment (`enforce = always`). Accounts not linked to WorkOS
-	 * aren't held to a profile setting, so turning on `always` can't lock
-	 * out a site's local administrators.
+	 * In `plugin` mode: true when the user has a factor or must use MFA,
+	 * and, for a user linked to WorkOS, when the default Login Profile would
+	 * ask for a code or an enrollment (`enforce = always`). Accounts not
+	 * linked to WorkOS aren't held to a profile setting, so turning on
+	 * `always` can't lock out a site's local administrators.
+	 *
+	 * In `workos` mode: true for every user linked to WorkOS, since WorkOS
+	 * asks them for the second factor and a WordPress password skips it.
+	 * Accounts not linked to WorkOS have no WorkOS factor to skip.
 	 *
 	 * @param int $user_id WP user ID.
 	 *
 	 * @return bool
 	 */
 	public function must_use_mfa( int $user_id ): bool {
-		if ( Settings::MODE_PLUGIN !== $this->settings->mode() ) {
+		$mode = $this->settings->mode();
+
+		if ( Settings::MODE_WORKOS === $mode ) {
+			$must = User::is_sso( $user_id );
+		} elseif ( Settings::MODE_PLUGIN === $mode ) {
+			$must = $this->policy->is_enrolled( $user_id ) || $this->policy->is_required( $user_id );
+		} else {
 			return false;
 		}
 
-		$must = $this->policy->is_enrolled( $user_id ) || $this->policy->is_required( $user_id );
-
-		if ( ! $must && User::is_sso( $user_id ) ) {
+		if ( ! $must && Settings::MODE_PLUGIN === $mode && User::is_sso( $user_id ) ) {
 			$profile = $this->profiles->find_by_slug( Profile::DEFAULT_SLUG );
 			$must    = $profile && Policy::NONE !== $this->policy->decide( $user_id, $profile );
 		}

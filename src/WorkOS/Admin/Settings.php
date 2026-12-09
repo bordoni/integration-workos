@@ -86,6 +86,39 @@ class Settings {
 
 		// Admin notice for users upgrading who are missing environment_id.
 		add_action( 'admin_notices', [ $this, 'maybe_show_environment_id_notice' ] );
+		add_action( 'admin_notices', [ $this, 'maybe_show_password_fallback_notice' ] );
+	}
+
+	/**
+	 * Warn administrators while the WordPress password fallback is on.
+	 *
+	 * Sites that turned it on before it became opt-in keep it; this says
+	 * what it allows and how to lock it off.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	public function maybe_show_password_fallback_notice(): void {
+		if ( ! current_user_can( 'manage_options' ) || ! workos()->is_enabled() || ! Config::is_password_fallback_allowed() ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning workos-password-fallback-notice"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
+			esc_html__( 'WorkOS password fallback is on.', 'integration-workos' ),
+			wp_kses(
+				sprintf(
+					/* translators: 1: login URL query, 2: PHP constant definition. */
+					__( 'Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. Turn it off unless you need it, or lock it off with %2$s in wp-config.php.', 'integration-workos' ),
+					'<code>wp-login.php?fallback=1</code>',
+					'<code>' . esc_html( "define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );" ) . '</code>'
+				),
+				[ 'code' => [] ]
+			),
+			esc_url( admin_url( 'admin.php?page=workos' ) ),
+			esc_html__( 'Open the settings.', 'integration-workos' )
+		);
 	}
 
 	/**
@@ -680,12 +713,18 @@ class Settings {
 		add_settings_field(
 			'workos_env_allow_password_fallback',
 			__( 'Password Fallback', 'integration-workos' ),
-			[ $this, 'render_checkbox' ],
+			[ $this, 'render_constant_checkbox' ],
 			'workos',
 			'workos_auth',
 			[
-				'name'  => $this->env_option( 'allow_password_fallback' ),
-				'label' => __( 'Allow users to log in with WordPress password if WorkOS auth fails.', 'integration-workos' ),
+				'setting'     => 'allow_password_fallback',
+				'label'       => __( 'Allow signing in with a WordPress password instead of WorkOS.', 'integration-workos' ),
+				'description' => sprintf(
+					/* translators: 1: login URL query, 2: PHP constant definition. */
+					esc_html__( 'Off by default. When on, anyone can skip WorkOS at %1$s and sign in with a WordPress password alone, which skips WorkOS SSO. Users who must use two-step verification are still refused. To keep it off for good, add %2$s to wp-config.php. WP-CLI keeps working either way.', 'integration-workos' ),
+					'<code>wp-login.php?fallback=1</code>',
+					'<code>' . esc_html( "define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );" ) . '</code>'
+				),
 			]
 		);
 

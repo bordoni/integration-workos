@@ -18,7 +18,7 @@ WorkOS users.
 | What a sign-in needs | `WorkOS\Mfa\Policy::decide()`, filter `workos_mfa_decision`, helper `workos_mfa_decision()` | Code |
 | Passkey and SSO sign-ins | Count as MFA (`mfa_trust_sso` option for SSO, filter `workos_mfa_satisfied_by_sign_in`) | Site, code |
 | Sign-in step | `POST /auth/mfa/enroll`, `/auth/mfa/challenge`, `/auth/mfa/verify` and the React shell | Visitors |
-| Password-only sign-ins | Refused for users with MFA (`workos_mfa_allow_password_fallback`) | Site |
+| Password-only sign-ins | Refused for users with MFA, and in `workos` mode for every linked user (`workos_mfa_allow_password_fallback`) | Site |
 | Account panel | Profile screen, `[workos:mfa]` shortcode, `/users/{id}/mfa…` routes | Users |
 | Admin tools | **WorkOS → Settings → Authentication**, the user-edit screen, `PUT …/mfa/required`, `POST …/mfa/reset`, `wp workos mfa` | Admins, Support |
 | Diagnostics | "Two-Step Verification" check on **WorkOS → Diagnostics** | Admins |
@@ -291,8 +291,15 @@ user). To allow it anyway:
 add_filter( 'workos_mfa_allow_password_fallback', fn( $allow, $user_id ) => user_can( $user_id, 'manage_options' ), 10, 2 );
 ```
 
-In `workos` mode a WordPress password never reaches WorkOS, so turn the
-password fallback off.
+In `workos` mode WorkOS asks for the code, but a WordPress password never
+reaches WorkOS, and the plugin can't tell which users WorkOS would challenge.
+So every user linked to WorkOS is refused there; accounts not linked to WorkOS
+have no WorkOS factor to skip and still sign in. The same filter and the same
+application-password exemption apply.
+
+The password fallback (`allow_password_fallback`) is off by default since
+1.1.0, which removes WordPress's own password check from `authenticate`
+altogether. See [Password Fallback](../README.md#password-fallback).
 
 ## Account panel
 

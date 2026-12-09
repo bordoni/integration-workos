@@ -54,6 +54,7 @@ Defined in `Plugin::init()`:
 - `WORKOS_ENVIRONMENT_ID` — Environment ID (overrides DB option)
 - `WORKOS_ENVIRONMENT` — Lock active environment (`production` or `staging`)
 - `WORKOS_RELINK_PROTECTION` — Re-link Protection on/off (see [`docs/identity-linking.md`](docs/identity-linking.md)); read on every call, so the settings page can't override it
+- `WORKOS_ALLOW_PASSWORD_FALLBACK` — Password Fallback on/off (off by default since 1.1.0); read on every call through `Config::is_password_fallback_allowed()`, which every fallback path uses, so the settings page can't override it
 - `WORKOS_REQUIRE_LINKED_IDENTITY` — Require Linked Identity gate (only while Re-link Protection is on; see [`docs/identity-linking.md`](docs/identity-linking.md))
 
 Per-environment constants (take priority over generic):

@@ -93,7 +93,7 @@ class Login {
 		}
 
 		// Allow fallback login with ?fallback=1.
-		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && workos()->option( 'allow_password_fallback', true ) ) {
+		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && \WorkOS\Config::is_password_fallback_allowed() ) {
 			return;
 		}
 
@@ -406,7 +406,7 @@ class Login {
 			return;
 		}
 
-		if ( workos()->option( 'allow_password_fallback', true ) ) {
+		if ( \WorkOS\Config::is_password_fallback_allowed() ) {
 			return;
 		}
 
@@ -435,7 +435,7 @@ class Login {
 
 		$carry = [];
 
-		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && workos()->option( 'allow_password_fallback', true ) ) {
+		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && \WorkOS\Config::is_password_fallback_allowed() ) {
 			$carry['fallback'] = '1';
 		}
 

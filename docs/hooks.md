@@ -701,7 +701,7 @@ Filters whether a password-only sign-in may skip MFA for a user.
 | `$allow` | `bool` | Default false. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/PasswordGuard.php:193`](../src/WorkOS/Mfa/PasswordGuard.php#L193).
+Fired from: [`Mfa/PasswordGuard.php:201`](../src/WorkOS/Mfa/PasswordGuard.php#L201).
 
 ### `workos_mfa_block_message`
 
@@ -1194,7 +1194,7 @@ Filter whether signed-in users must have a linked WorkOS identity.
 |---|---|---|
 | `$required` | `bool` | Whether the identity gate is on. |
 
-Fired from: [`Config.php:220`](../src/WorkOS/Config.php#L220).
+Fired from: [`Config.php:240`](../src/WorkOS/Config.php#L240).
 
 ### `workos_role_sync_check_batch_size`
 
