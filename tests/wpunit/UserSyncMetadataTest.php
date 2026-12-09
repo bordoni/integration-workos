@@ -8,6 +8,10 @@
 
 namespace WorkOS\Tests\Wpunit;
 
+use WorkOS\Api\Client;
+use WorkOS\Sync\MembershipSync;
+use WorkOS\App;
+
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use WorkOS\Config;
 use WorkOS\Sync\UserSync;
@@ -81,7 +85,7 @@ class UserSyncMetadataTest extends WPTestCase {
 
 		add_filter( 'pre_http_request', [ $this, 'intercept_http' ], 10, 3 );
 
-		$this->sync = new UserSync();
+		$this->sync = new UserSync( App::container()->get( MembershipSync::class ), App::container()->get( Client::class ) );
 
 		// Factory-created users must not be pushed to WorkOS; tests call the sync directly.
 		remove_all_actions( 'user_register' );
