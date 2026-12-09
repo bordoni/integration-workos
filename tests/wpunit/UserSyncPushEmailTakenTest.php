@@ -7,6 +7,10 @@
 
 namespace WorkOS\Tests\Wpunit;
 
+use WorkOS\Api\Client;
+use WorkOS\Sync\MembershipSync;
+use WorkOS\App;
+
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use WorkOS\Sync\UserSync;
 
@@ -77,7 +81,7 @@ class UserSyncPushEmailTakenTest extends WPTestCase {
 		add_filter( 'pre_http_request', [ $this, 'intercept_http' ], 10, 3 );
 		add_action( 'workos_user_push_failed', [ $this, 'capture_push_failed' ], 10, 3 );
 
-		$this->sync = new UserSync();
+		$this->sync = new UserSync( App::container()->get( MembershipSync::class ), App::container()->get( Client::class ) );
 
 		// Factory users must not be pushed on their own; tests push explicitly.
 		remove_all_actions( 'user_register' );
