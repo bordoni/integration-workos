@@ -109,6 +109,8 @@ class Renderer {
 			 * handle for ordering, plus `wp-plugins` / `wp-components`
 			 * if registering SlotFill plugins.
 			 *
+			 * @since 1.0.0
+			 *
 			 * @param Profile $profile The active Login Profile.
 			 */
 			do_action( 'workos_authkit_enqueue_assets', $profile );
@@ -149,6 +151,8 @@ class Renderer {
 		 * Use to inject extra config keys a SlotFill plugin needs at the
 		 * client. The shell will receive whatever is returned here as the
 		 * `data-profile` JSON.
+		 *
+		 * @since 1.0.0
 		 *
 		 * @param array   $profile_data Trimmed profile data.
 		 * @param Profile $profile      The active profile.
@@ -193,6 +197,21 @@ class Renderer {
 		nocache_headers();
 		header( 'Content-Type: text/html; charset=utf-8' );
 
+		$this->render_document( $profile, $context );
+
+		exit;
+	}
+
+	/**
+	 * Print the full-page login document. Split from render_full_page()
+	 * so the markup can be captured without sending headers or exiting.
+	 *
+	 * @param Profile $profile Active profile.
+	 * @param array   $context Render context (see render_mount()).
+	 *
+	 * @return void
+	 */
+	protected function render_document( Profile $profile, array $context = [] ): void {
 		$site_name = wp_strip_all_tags( (string) get_bloginfo( 'name' ) );
 		$language  = get_bloginfo( 'language' );
 
@@ -209,6 +228,8 @@ class Renderer {
 		 * Use to give external stylesheets a per-profile hook (e.g. add
 		 * `workos-profile-{slug}` for slug-scoped rules).
 		 *
+		 * @since 1.0.0
+		 *
 		 * @param string[] $classes Default body classes.
 		 * @param Profile  $profile The active profile.
 		 */
@@ -224,10 +245,16 @@ class Renderer {
 		 * admin and theme chrome we do not want. Instead we call
 		 * wp_print_scripts + wp_print_styles after our enqueue so only our
 		 * own bundle ships.
+		 *
+		 * language_attributes() prints attribute markup that core has
+		 * already escaped, and `language_attributes` filters are expected
+		 * to escape what they add. Passing it through esc_attr() again
+		 * encodes the quotes and leaves an invalid `lang` value that
+		 * screen readers can't use.
 		 */
 		?>
 <!DOCTYPE html>
-<html <?php echo esc_attr( get_language_attributes() ); ?>>
+<html <?php language_attributes(); ?>>
 <head>
 	<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -258,7 +285,6 @@ class Renderer {
 </body>
 </html>
 		<?php
-		exit;
 	}
 
 	/**
@@ -374,6 +400,8 @@ class Renderer {
 		 *
 		 * Use to override the logo fallback chain or rewrite any branding
 		 * field at the last mile before it lands in the data-profile JSON.
+		 *
+		 * @since 1.0.0
 		 *
 		 * @param array   $resolved Resolved branding.
 		 * @param Profile $profile  The active profile.
