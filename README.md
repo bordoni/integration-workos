@@ -18,7 +18,7 @@ Enterprise identity management for WordPress powered by [WorkOS](https://workos.
 - **Change email** — WorkOS-verified, conflict-guarded email-change flow. Self-service via `[workos:change-email]` shortcode confirms a WP-side hashed token sent to the new address (with a cancel-link notice to the old address) before committing; an admin acting on *another* account commits immediately (gated by `edit_users`, no verification round-trip). Admin surfaces are a row action under the **WorkOS column** on `wp-admin/users.php`, a panel on the user-edit screen, and a "Change email" action on the **WorkOS → Users** admin page. A configurable conflict policy (`block`, `allow_orphan`, `merge_request`) keeps the new email from silently overwriting another local WP user. Commits to WorkOS first (via `update_user`) then mirrors into WP, with a 60-second in-progress transient that short-circuits the webhook fan-back. See [`docs/change-email.md`](docs/change-email.md).
 - **Mark email verified** — for a customer whose sign-in code never arrives, support can mark the linked WorkOS email verified (after confirming who they are another way) from the **WorkOS → Users** screen or the WorkOS panel on the user-edit screen. `POST /wp-json/workos/v1/admin/users/{id}/verify-email`, gated by `workos_verify_email` (maps to `edit_users`), asks for confirmation, and is logged as `email.admin_verified` with who did it. See [`docs/capabilities.md`](docs/capabilities.md).
 - **Skeleton placeholders** on every AuthKit surface (wp-login.php takeover, `/workos/login/{profile}`, shortcode) — pre-hydration markup from PHP plus a React `FlowSkeleton` during bootstrap, mirroring the real card heights so swap-in is a flicker not a jump.
-- **MFA** — TOTP, SMS, WebAuthn/passkey with full enrollment + challenge UI; profile-level `mfa.enforce` (`never` / `if_required` / `always`) and factor allowlist
+- **MFA** — TOTP factors held by WorkOS. The plugin decides who must use a second factor (per user, role and Login Profile `mfa.enforce`), or defers to WorkOS's environment-wide MFA. PHP helpers, hooks and activity-log events for every step. See [`docs/mfa.md`](docs/mfa.md)
 - **Profile routing rules** — ordered `redirect_to` glob / `referrer_host` / `user_role` matchers pick the right profile per request
 - **WorkOS Radar** anti-fraud integration — browser SDK supplies an action token the plugin forwards on every server-side auth call
 - **No WorkOS PHP SDK** — every WorkOS call is `wp_remote_request` from PHP, so the API key never leaves the server
@@ -260,16 +260,14 @@ fallback.
 
 ### MFA policy
 
-Profile-level MFA enforcement is applied by `Auth\AuthKit\LoginCompleter`:
+A profile's `mfa.enforce` (`never` / `if_required` / `always`) and
+`mfa.factors` feed the MFA policy, together with the user's own state (has a
+factor, must use MFA) and the site's MFA mode (`plugin`, `workos` or `off`).
+The full decision table, the helpers and the hooks are in
+[`docs/mfa.md`](docs/mfa.md).
 
-- `enforce: never` — single-step login is always accepted
-- `enforce: if_required` (default) — MFA step surfaces when WorkOS returns
-  a pending factor; otherwise single-step is accepted
-- `enforce: always` — single-step success is rejected with
-  `workos_authkit_mfa_required`; the user must enroll a factor first
-
-Factor types WorkOS returns in a pending-factor response are checked against
-the profile's `mfa.factors` allowlist; disallowed types are rejected.
+Factor types WorkOS returns with an MFA challenge are checked against the
+profile's `mfa.factors` allowlist; disallowed types are rejected.
 
 ### WorkOS Radar
 
@@ -363,6 +361,10 @@ for examples and error codes. `workos_sync_user_metadata()` is the one
 helper that writes: it pushes the keys from the `workos_user_metadata`
 filter to WorkOS. See [`docs/user-metadata.md`](docs/user-metadata.md).
 
+MFA has its own set (`workos_mfa_get_status()`, `workos_mfa_is_enabled()`,
+`workos_mfa_is_required()`, `workos_mfa_set_required()`, `workos_mfa_list_factors()`,
+`workos_mfa_reset()`, `workos_mfa_decision()`); see [`docs/mfa.md`](docs/mfa.md#php-helpers).
+
 ### Distinguishing "linked" vs "currently signed in"
 
 - **`is_sso()`** remains true after the user logs out. Use it when you
@@ -414,6 +416,8 @@ before authorizing a sensitive action), verify via
 ## Hooks Reference
 
 The most-used hooks, with examples. Every hook the plugin fires, with its arguments and call sites, is in [`docs/hooks.md`](docs/hooks.md) (generated from the source).
+
+MFA hooks (`workos_mfa_*`) are listed in [`docs/mfa.md`](docs/mfa.md#hooks).
 
 ### Filters
 
