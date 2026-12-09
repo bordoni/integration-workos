@@ -7,7 +7,7 @@
 
 namespace WorkOS\Tests\Wpunit;
 
-require_once dirname( __DIR__ ) . '/_support/WpCliStubs.php';
+require_once dirname( __DIR__ ) . '/_support/fake-wp-cli.php';
 require_once dirname( __DIR__ ) . '/_support/RateLimitWindow.php';
 
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -23,7 +23,7 @@ use WP_CLI\ExitException;
 use WP_CLI\Formatter;
 
 /**
- * Runs the command class against WP-CLI doubles (tests/_support/WpCliStubs.php).
+ * Runs the command class against WP-CLI doubles (tests/_support/fake-wp-cli.php).
  *
  * @covers \WorkOS\CLI\RateLimitCommand
  */

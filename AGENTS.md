@@ -373,7 +373,7 @@ tests/
     ├── PasswordResetAdminRowActionsTest.php         # `workos_user_list_column_actions` filter + RowActions injection (capability check, self-service, defensive empty-workos_id)
     ├── PluginTest.php                              # Plugin singleton + constants tests
     ├── RateLimitActivityLogTest.php                # One `rate_limited` activity-log row per refused attempt, hashed subject, no raw email or IP
-    ├── RateLimitCommandTest.php                    # `wp workos ratelimit check/clear` against WP-CLI doubles (`tests/_support/WpCliStubs.php`)
+    ├── RateLimitCommandTest.php                    # `wp workos ratelimit check/clear` against WP-CLI doubles (`tests/_support/fake-wp-cli.php`)
     ├── PublicContractDataTest.php                  # Public contract (group `public-contract`): meta keys, sync_existing_user errors, workos/v1 routes + response keys, query vars, handles
     ├── PublicContractHooksTest.php                 # Public contract: hook priorities the Software Portal relies on, workos_user_linked / workos_authkit_enqueue_assets / wp_login firing
     ├── PublicContractSignaturesTest.php            # Public contract: Reflection on Portal-facing + README-documented PHP symbols (compatible, not identical), load order
