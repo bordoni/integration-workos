@@ -38,6 +38,11 @@ class Controller extends BaseController {
 	 * @return void
 	 */
 	protected function doRegister(): void {
+		// Plugin capabilities resolve on every request (admin, REST, front
+		// end shortcodes), so map them before any feature checks one.
+		$this->container->singleton( Capabilities::class );
+		$this->container->get( Capabilities::class )->register();
+
 		// Bind shared sync services before admin constructors resolve them.
 		$this->container->singleton( Sync\RoleMapper::class );
 		$this->container->singleton( Sync\Membership\MembershipReader::class );
