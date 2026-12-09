@@ -338,7 +338,7 @@ Base platform:
 == Upgrade Notice ==
 
 = 1.1.0 =
-Adds two-step verification (MFA). It starts in `plugin` mode with no roles required, so only users who already have an authenticator app in WorkOS are asked for a code; set roles under WorkOS → Settings → Authentication. If WorkOS's own MFA is set to Required, choose the `workos` mode. Password-only sign-ins (`?fallback=1`, `wp_signon()`, headless, the login button) refuse users with MFA, and so does a Login Profile that turns MFA off. SSO sign-ins count as MFA unless you turn "SSO and Two-Step Verification" off. Passkeys need Passkeys and progressive enrollment turned on in WorkOS. No database change. WordPress users are no longer created from placeholder emails (`.test`, `example.com` and the like).
+Adds two-step verification (MFA). The default `plugin` mode asks for a code only from users who have an authenticator or a role you require (WorkOS → Settings → Authentication); choose `workos` if WorkOS MFA is set to Required. SSO sign-ins count as MFA by default. Passkeys need WorkOS progressive enrollment. Password-only sign-ins refuse MFA users. Placeholder emails no longer create users.
 
 = 1.0.13 =
 Fixes the page language on the full-page sign-in for screen readers. No settings or behavior change otherwise.
