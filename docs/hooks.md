@@ -879,7 +879,7 @@ Fires after a user is authenticated via WorkOS.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$workos_data` | `array` | Full WorkOS auth response. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:174`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L174), [`Auth/Login.php:174`](../src/WorkOS/Auth/Login.php#L174), [`UI/Ajax.php:67`](../src/WorkOS/UI/Ajax.php#L67).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:187`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L187), [`Auth/Login.php:195`](../src/WorkOS/Auth/Login.php#L195), [`UI/Ajax.php:74`](../src/WorkOS/UI/Ajax.php#L74).
 
 ### `workos_user_created`
 
@@ -1069,7 +1069,7 @@ Fires on WP login.
 | `$user_login` | `string` | Username. |
 | `$wp_user` | `WP_User` | User object. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:182`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L182), [`UI/Ajax.php:73`](../src/WorkOS/UI/Ajax.php#L73).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:195`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L195), [`UI/Ajax.php:80`](../src/WorkOS/UI/Ajax.php#L80).
 
 ### `wp_mail_from`
 
