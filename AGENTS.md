@@ -96,7 +96,7 @@ WorkOS user-management checks use plugin capabilities (`workos_view_users`, `wor
 | `src/js/admin-users/index.tsx` | React user list (search + cursor pagination + Open in WorkOS deep-link + per-row Send-password-reset button when `can_send_password_reset` + native "Change email" button (when `can_change_email`) with its own modal, immediate POST, and in-place row refresh) |
 | `src/WorkOS/Admin/Users/AdminPage.php` | Admin submenu (WorkOS → Users) that mounts the React user list and enqueues the shared `workos-admin-password-reset` JS/CSS so the per-row trigger button works. Also localizes `changeEmailUrl` + `changeEmailEnabled` for the React-native "Change email" action (handled in-bundle, so it does *not* enqueue the shared change-email handler). |
 | `src/WorkOS/Admin/Users/RestApi.php` | `GET /wp-json/workos/v1/admin/users` — proxies `Api\Client::list_users()` with sanitized pagination + filters, a server-computed `dashboard_url` per row, and a `wp_user_id` resolved via `_workos_user_id` meta so the React side can show the "Send password reset" trigger only for linked rows. |
-| `src/WorkOS/Admin/Users/LockoutsRestApi.php` | `POST /wp-json/workos/v1/admin/lockouts/{check,clear}` (`edit_users`) over `RateLimit\Lockouts`. POST so the address stays out of URLs. `AdminPage` localizes `lockoutsUrl` + `canManageLockouts`. |
+| `src/WorkOS/Admin/Users/LockoutsRestApi.php` | `POST /wp-json/workos/v1/admin/lockouts/{check,clear}` (`workos_manage_lockouts`) over `RateLimit\Lockouts`. POST so the address stays out of URLs. `AdminPage` localizes `lockoutsUrl` + `canManageLockouts`. |
 | `src/js/admin-users/index.tsx` | React user list (search + cursor pagination + Open in WorkOS deep-link + per-row Send-password-reset button when `wp_user_id > 0` + native "Change email" button with its own modal, immediate POST, and in-place row refresh) |
 | `src/js/admin-users/lockouts.tsx` | "Sign-in lockouts" section below the user list (only with `canManageLockouts`): email in, one row per bucket with used/limit per window and lock time, Clear per bucket and Clear all |
 | **Admin — Login Profiles (Custom AuthKit)** | |
@@ -365,6 +365,7 @@ tests/
     ├── AdminUsersVerifyEmailTest.php               # `POST /admin/users/{id}/verify-email` — capability (incl. no self-service), 404/409, already-verified no-op, success + activity log, WorkOS errors; panel button visibility
     ├── ConfigTest.php                              # Config class tests
     ├── DeliverableEmailTest.php                    # workos_is_deliverable_email(), placeholder email skipped on push, workos_pre_push_profile veto, refused user creation
+    ├── DiagnosticsChecksTest.php                   # Diagnostics PHP check matches the plugin header; schema check uses Schema::CURRENT_VERSION
     ├── DirectorySyncTest.php                       # Directory sync tests
     ├── EntitlementGateTest.php                     # Entitlement gate tests
     ├── EventLoggerTest.php                         # Activity log event logger tests
@@ -372,7 +373,7 @@ tests/
     ├── LoginBypassTest.php                         # Login bypass tests
     ├── LoginLogoutTest.php                         # Login logout session revocation tests
     ├── LoginSessionTest.php                        # Login session tests
-    ├── LockoutsRestApiTest.php                     # `POST /admin/lockouts/{check,clear}`: edit_users gate, check, clear + log, bad input
+    ├── LockoutsRestApiTest.php                     # `POST /admin/lockouts/{check,clear}`: workos_manage_lockouts gate, check, clear + log, bad input
     ├── LockoutsTest.php                            # Lockout lookup keyed like the endpoints, filtered limits, clear one/all/every tier, `rate_limit_cleared` entry
     ├── LoginTokensTest.php                         # Login tokens tests
     ├── LogoutRedirectTest.php                      # Logout redirect tests

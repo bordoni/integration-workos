@@ -3,7 +3,7 @@
  *
  * Email in; the email-keyed rate-limit buckets out, with a Clear button
  * per bucket and a Clear all. Backed by POST /workos/v1/admin/lockouts/
- * {check,clear} (edit_users). The same lookup is `wp workos ratelimit`.
+ * {check,clear} (workos_manage_lockouts). The same lookup is `wp workos ratelimit`.
  */
 
 import { useState } from '@wordpress/element';

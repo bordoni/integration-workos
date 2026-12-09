@@ -33,7 +33,7 @@ interface AdminConfig {
 	changeEmailEnabled: boolean;
 	/** Base for the lockout endpoints: `${lockoutsUrl}/check`, `${lockoutsUrl}/clear`. */
 	lockoutsUrl: string;
-	/** Current user has `edit_users`, which the lockout endpoints require. */
+	/** Current user has `workos_manage_lockouts`, which the lockout endpoints require. */
 	canManageLockouts: boolean;
 }
 

@@ -9,6 +9,7 @@ namespace WorkOS\Admin;
 
 use WorkOS\App;
 use WorkOS\Config;
+use WorkOS\Database\Schema;
 use WorkOS\Auth\Login;
 use WorkOS\Mfa\Settings as MfaSettings;
 use WorkOS\Options\Global_Options;
@@ -185,7 +186,7 @@ class DiagnosticsPage {
 	 * @return array
 	 */
 	private function check_php_version(): array {
-		$required = '8.0';
+		$required = '7.4'; // The plugin header's Requires PHP.
 		$current  = PHP_VERSION;
 		$pass     = version_compare( $current, $required, '>=' );
 
@@ -354,7 +355,7 @@ class DiagnosticsPage {
 	 */
 	private function check_schema_version(): array {
 		$installed = (int) get_option( 'workos_db_version', 0 );
-		$current   = 2; // Must match Schema::CURRENT_VERSION.
+		$current   = Schema::CURRENT_VERSION;
 
 		$detail = sprintf(
 			/* translators: 1: installed schema version, 2: current schema version */
