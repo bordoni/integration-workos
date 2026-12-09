@@ -706,7 +706,7 @@ Filters whether a user may manage their own MFA factors.
 | `$can` | `bool` | Default: true for the account owner. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/RestApi.php:169`](../src/WorkOS/Mfa/RestApi.php#L169), [`Mfa/Shortcode.php:49`](../src/WorkOS/Mfa/Shortcode.php#L49), [`Mfa/UserProfilePanel.php:42`](../src/WorkOS/Mfa/UserProfilePanel.php#L42).
+Fired from: [`Mfa/RestApi.php:251`](../src/WorkOS/Mfa/RestApi.php#L251), [`Mfa/Shortcode.php:49`](../src/WorkOS/Mfa/Shortcode.php#L49), [`Mfa/UserProfilePanel.php:42`](../src/WorkOS/Mfa/UserProfilePanel.php#L42).
 
 ### `workos_mfa_can_manage_user`
 
@@ -719,7 +719,7 @@ Filters whether the current user may administer a user's MFA (read the status, r
 | `$can` | `bool` | Default: `edit_user` on the target. |
 | `$user_id` | `int` | Target WP user ID. |
 
-Fired from: [`Mfa/RestApi.php:191`](../src/WorkOS/Mfa/RestApi.php#L191).
+Fired from: [`Mfa/RestApi.php:273`](../src/WorkOS/Mfa/RestApi.php#L273).
 
 ### `workos_mfa_challenge_failed`
 
