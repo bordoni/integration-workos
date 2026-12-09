@@ -508,7 +508,7 @@ Filters whether an email address is deliverable.
 | `$deliverable` | `bool` | Whether mail to the address can be delivered. |
 | `$email` | `string` | Email address. |
 
-Fired from: [`src/includes/functions-helpers.php:79`](../src/includes/functions-helpers.php#L79).
+Fired from: [`src/includes/functions-helpers.php:81`](../src/includes/functions-helpers.php#L81).
 
 ### `workos_legacy_profile_slug`
 
