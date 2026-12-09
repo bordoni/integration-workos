@@ -17,6 +17,58 @@
 - **MFA challenges from WorkOS never reached the sign-in form** — WorkOS reports a required second factor as an `mfa_challenge` error, and the sign-in flows only looked for it in a successful response, so users saw WorkOS's error message instead of the code prompt. The challenge is now read from the error, and the profile's factor allowlist applies to it. `mfa_enrollment` returns `403 workos_authkit_mfa_enrollment_required` until the sign-in form can enroll a factor.
 - **MFA challenge, verify and factor delete called endpoints WorkOS doesn't have** — they went to `/user_management/auth_factors/…` and `/user_management/auth_challenges/…`. Factors enrolled through User Management are MFA API factors, so the calls now go to `/auth/factors/{id}/challenge`, `/auth/challenges/{id}/verify` and `/auth/factors/{id}`. `POST /auth/mfa/totp/enroll` also read the factor from the wrong level of WorkOS's response, so the QR code and secret came back empty. It now reads `authentication_factor` and also returns the `challenge_id` WorkOS creates with it. And a request with an empty body (a challenge with no SMS template) went out as `[]`, which WorkOS rejects with 422 "Validation failed"; empty bodies now go out as `{}`.
 - **`enforce = always` refused every MFA sign-in** — a login profile set to always require MFA rejected the response from a correct code, because that response carries no pending token. `POST /auth/mfa/verify` now marks its result as having passed MFA.
+## [1.0.13] - 2026-11-22
+
+### Fixed
+
+- **Invalid page language on the full-page sign-in** (#96) — the wp-login.php takeover and `/workos/login/{profile}` escaped the `<html>` language attributes a second time, so the page declared `lang=&quot;en-US&quot;`. Screen readers couldn't tell the page's language (WCAG 3.1.1, axe `html-lang-valid`). It now declares `lang="en-US"`, and attributes added through the `language_attributes` filter reach the `<html>` element intact.
+
+### Added
+
+- **Hook reference** (#98) — [`docs/hooks.md`](docs/hooks.md) lists every action and filter the plugin fires (64 of its own, plus the 2 core hooks it fires), with each hook's arguments, the version it first appeared in and its call sites. It's generated from the source with `bun run docs:hooks`, and CI fails when it falls out of date. Every hook docblock now carries `@since`, and the four call sites that had no docblock got one. The README's Hooks Reference links to it.
+- **`composer check`** (#98) — runs PHPCS, PHPStan and the wpunit suite (with the `constants` group in its own pass, as CI does) in one command.
+
+### Changed
+
+- **Node 24** (#54) — `.nvmrc`, `engines` and the README now ask for Node 24 (was 20). The release ZIP's front-end assets are built on the Node version in `.nvmrc`; they used to be built on the runner's default Node.
+- **Developer docs** (#98) — `AGENTS.md` gains hook conventions and extension-point guidance, and now gives WordPress 6.2 as the minimum (as the plugin header does) and the current rate-limiter files.
+
+### Removed
+
+- **Unused `brianhenryie/strauss` dev dependency** (#98) — the build runs the pinned Strauss 0.27.3 phar, so the Composer package was never used. Removing it drops 35 dev-only packages from `composer.lock`. Nothing that ships changes.
+
+### Tests
+
+- **Public contract tests** (#97) — `tests/wpunit/PublicContract*Test.php` (group `public-contract`) pin what the Software Portal and other integrators rely on: the signatures of the PHP symbols they call, hook priorities and arguments, meta keys, `sync_existing_user()` error codes, the `workos/v1` routes, query vars and script handles. Signatures are checked for compatibility, so a new trailing optional parameter passes. `bun run check:build-tokens` checks that `build/` still has the ids, classes and CSS variables the Portal uses.
+- **PHP 7.4 in CI** (#99) — every PHP file is syntax-checked on PHP 7.4, and the built ZIP is installed and activated on PHP 7.4 with WordPress 6.2 and a few pages are loaded. The wpunit suite still runs on PHP 8.0–8.3, since wp-browser needs PHP 8.
+- **TypeScript check on pull requests** (#99) — `tsc --noEmit` now runs in CI.
+
+## [1.0.12] - 2026-11-14
+
+### Fixed
+
+- **Re-owned accounts signed customers in to the emptied account** (#95) — when Support moved a customer to another WordPress user (email and data to the new user, a placeholder email on the old one), the WorkOS link stayed on the old user. The next WorkOS sign-in landed there, and the email update that followed failed silently because the address was taken. When the WorkOS user's email belongs to a WordPress user with no WorkOS link, the sign-in is now refused and the customer is asked to contact support; the `account_split` activity-log event and the `workos_account_split_detected` action record it. The `workos_refuse_split_account` filter (return `false`) restores the old behavior. Accounts whose email holder is linked to another WorkOS user sign in as before.
+- **Unlinking left the account signed in** (#95) — `wp workos user unlink`, and re-linking a user to a different WorkOS user, kept its WordPress login sessions, stored tokens and WorkOS session, so a browser signed in through the old link kept the account. Both now end every session the user has and revoke the WorkOS session.
+- **Failed profile updates from WorkOS were recorded as synced** (#95) — when WordPress refused a profile from WorkOS (e.g. the email belongs to another user), the plugin still stored the sync time and profile hash, so the change wasn't retried. It now logs a `profile_sync_failed` activity-log event and leaves the profile unsynced, and **Re-sync from WorkOS** reports the error instead of success.
+
+### Added
+
+- **`wp workos user move <from> <to>`** (#95) — moves a WorkOS sign-in from one WordPress user to another: unlinks the old user, ends its sessions and links the new one. `--dry-run` shows the plan. When the WorkOS email differs from the new user's, it asks for `--use-wp-email` or `--keep-workos-email`. See [`docs/identity-linking.md`](docs/identity-linking.md).
+
+## [1.0.11] - 2026-10-28
+
+### Fixed
+
+- **Re-sync left stale WorkOS roles in place** (#93) — **Re-sync from WorkOS** on the Users screen refreshed profile fields only, and **Sync Roles from WorkOS** reapplied the role already stored in WordPress, so a missed role-change webhook couldn't be repaired from WordPress. With an organization configured, both now fetch the user's current membership from WorkOS, store it and apply the mapped WordPress role; Re-sync then refreshes the profile. `wp workos user sync <id> --direction=pull` and `wp workos sync pull` run the same full refresh. A failed request, a missing, inactive or duplicate membership, or an unmapped role is reported as an error: no fallback role is assigned and the user isn't deprovisioned, so review the membership or role mapping before retrying. A successful refresh records the membership's timestamp, so an older webhook delivered afterwards can't roll the role back. Without an organization, Re-sync stays profile-only.
+- **Sign-ins without role data reset the role to `member`** (#93) — when a WorkOS sign-in carried no membership role, the plugin stored `member` over the role a refresh or webhook had set. It now keeps the stored role, and falls back to `member` only when there is none.
+- **Re-sync lost the Users list's place** (#94) — after **Re-sync from WorkOS**, administrators landed on the unfiltered Users list. They now return to the same search, filters (other plugins' filters included), sorting and page, whether the refresh succeeded or failed. A return address that isn't this site's Users screen falls back to the plain list.
+- **Backslashes in sync error notices** (#94) — quotes in a sync error message showed as `\"`.
+- **Refused re-link notice for deactivated accounts** (#55) — the notice on the user's profile suggested `wp workos user link <id> <workos_id> --force`, which the CLI refuses for an account deactivated when its WorkOS user was deleted. It now adds `--reactivate` for those accounts, so the command it shows runs.
+
+### Changed
+
+- **Re-sync checks the right to change roles** (#93) — the row and bulk **Re-sync from WorkOS** actions need permission to edit each selected user and, with an organization configured, to promote them, since the role can change. **Sync Roles from WorkOS** always needs both, and an organization.
+- **`UserSync::resync_from_workos()` is an instance method** (#93) — it was static. Code that called `UserSync::resync_from_workos( $user_id )` must call it on the shared instance: `workos()->getContainer()->get( \WorkOS\Sync\UserSync::class )->resync_from_workos( $user_id )`. `UserSync::sync_existing_user()` stays static.
 
 ## [1.0.10] - 2026-10-14
 

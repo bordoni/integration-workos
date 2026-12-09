@@ -7,6 +7,7 @@
 
 namespace WorkOS\Admin\Users;
 
+use WorkOS\Capabilities;
 use WorkOS\Config;
 
 defined( 'ABSPATH' ) || exit;
@@ -45,7 +46,7 @@ class AdminPage {
 			'workos',
 			__( 'WorkOS Users', 'integration-workos' ),
 			__( 'Users', 'integration-workos' ),
-			'manage_options',
+			Capabilities::VIEW_USERS,
 			self::MENU_SLUG,
 			[ $this, 'render' ]
 		);
@@ -127,6 +128,8 @@ class AdminPage {
 				'defaultLimit'       => 25,
 				'pluginEnabled'      => workos()->is_enabled(),
 				'changeEmailEnabled' => $change_email_enabled,
+				'lockoutsUrl'        => esc_url_raw( rest_url( LockoutsRestApi::NAMESPACE . LockoutsRestApi::BASE ) ),
+				'canManageLockouts'  => current_user_can( 'edit_users' ),
 			]
 		);
 
