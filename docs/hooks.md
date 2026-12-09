@@ -222,7 +222,7 @@ Filter whether the current request can initiate a change for a given target.
 | `$target_id` | `int` | Target user ID. |
 | `$initiator_id` | `int` | Current user ID (0 for unauthenticated). |
 
-Fired from: [`Auth/ChangeEmail/RestApi.php:239`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L239).
+Fired from: [`Auth/ChangeEmail/RestApi.php:241`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L241).
 
 ### `workos_change_email_cancelled`
 
@@ -235,7 +235,7 @@ Fires after a pending change is cancelled.
 | `$user_id` | `int` | Target WP user ID. |
 | `$reason` | `string` | 'token' or 'capability'. |
 
-Fired from: [`Auth/ChangeEmail/RestApi.php:673`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L673).
+Fired from: [`Auth/ChangeEmail/RestApi.php:675`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L675).
 
 ### `workos_change_email_confirmed`
 
@@ -249,7 +249,7 @@ Fires after an email change is committed to WorkOS + WP. Shared with the verifie
 | `$old_email` | `string` | Previous email. |
 | `$new_email` | `string` | New email. |
 
-Fired from: [`Auth/ChangeEmail/RestApi.php:476`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L476), [`Auth/ChangeEmail/RestApi.php:602`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L602).
+Fired from: [`Auth/ChangeEmail/RestApi.php:478`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L478), [`Auth/ChangeEmail/RestApi.php:604`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L604).
 
 ### `workos_change_email_conflict_detected`
 
@@ -302,7 +302,7 @@ Fires after a pending email change is stored and notifications sent.
 | `$new_email` | `string` | Requested new address. |
 | `$initiated_by` | `int` | Current user ID (0 for system). |
 
-Fired from: [`Auth/ChangeEmail/RestApi.php:409`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L409).
+Fired from: [`Auth/ChangeEmail/RestApi.php:411`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L411).
 
 ### `workos_change_email_merge_requested`
 
@@ -352,7 +352,7 @@ Filter the change-email token lifetime in seconds.
 |---|---|---|
 | `$lifetime` | `int` | Lifetime in seconds. |
 
-Fired from: [`Auth/ChangeEmail/RestApi.php:805`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L805).
+Fired from: [`Auth/ChangeEmail/RestApi.php:807`](../src/WorkOS/Auth/ChangeEmail/RestApi.php#L807).
 
 ### `workos_email_body`
 
