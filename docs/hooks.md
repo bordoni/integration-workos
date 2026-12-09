@@ -221,7 +221,7 @@ Action, since 1.0.0.
 
 Fires when login bypass is activated.
 
-Fired from: [`Auth/LoginBypass.php:90`](../src/WorkOS/Auth/LoginBypass.php#L90).
+Fired from: [`Auth/LoginBypass.php:100`](../src/WorkOS/Auth/LoginBypass.php#L100).
 
 ### `workos_bypass_check`
 
@@ -245,7 +245,7 @@ Filter whether login bypass is enabled.
 |---|---|---|
 | `$enabled` | `bool` | Whether bypass is enabled. |
 
-Fired from: [`Auth/LoginBypass.php:108`](../src/WorkOS/Auth/LoginBypass.php#L108).
+Fired from: [`Auth/LoginBypass.php:118`](../src/WorkOS/Auth/LoginBypass.php#L118).
 
 ### `workos_change_email_can_initiate`
 

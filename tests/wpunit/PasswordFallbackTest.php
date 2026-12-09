@@ -164,7 +164,6 @@ class PasswordFallbackTest extends WPTestCase {
 	public function test_workos_mode_lets_unlinked_users_and_off_mode_through(): void {
 		$this->store( [ 'allow_password_fallback' => true ] );
 		$unlinked = self::factory()->user->create( [ 'user_login' => 'local_admin', 'user_pass' => 'local_pw_123' ] );
-		$guard    = App::container()->get( PasswordGuard::class );
 
 		add_filter( 'workos_mfa_mode', static fn() => 'workos' );
 		$this->assertSame( $unlinked, wp_authenticate( 'local_admin', 'local_pw_123' )->ID );

@@ -184,7 +184,10 @@ While it's on:
 - Administrators see a warning on every admin screen and on **WorkOS →
   Diagnostics**.
 
-Sites that turned it on before 1.1.0 keep it on. To lock it off for good, so
+Sites that turned it on and saved the setting before 1.1.0 keep it on. A site
+that never saved the settings form (for example, one set up only through
+wp-config.php constants) had no stored value, so it now gets the new default:
+off. To lock it off for good, so
 nobody can turn it on from the settings page:
 
 ```php
@@ -194,11 +197,17 @@ define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );
 
 If WorkOS is down and nobody can sign in, use WP-CLI: it never goes through
 the login form, so it works whatever this setting says. For example,
-`wp option patch update workos_production allow_password_fallback 1` turns
-it on for the production environment (unless a constant locks it), and
-`… 0` turns it off again.
+`wp option patch insert workos_production allow_password_fallback 1` turns
+it on for the production environment (use `patch update` once the key
+exists; a constant still wins), and `patch update … 0` turns it off again.
 
 ### Login Bypass
+
+`?workos=0` is a separate escape hatch, off unless code enables it with the
+`workos_bypass_enabled` filter (and, optionally, `workos_bypass_check` for
+an IP allowlist). When it's active, the native form shows and WordPress's
+password check is available for that request even with Password Fallback
+off; users the plugin would ask for a code are still refused.
 
 With Password Fallback on, `?fallback=1` on the login URL shows the native
 WordPress login form and skips the WorkOS redirect and the React shell
