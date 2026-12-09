@@ -94,7 +94,7 @@ class MfaStep {
 	public static function unsupported_error(): WP_Error {
 		return new WP_Error(
 			'workos_mfa_step_unsupported',
-			__( 'This account uses multi-factor authentication, which this sign-in form can’t complete. Contact the site administrator for help signing in.', 'integration-workos' ),
+			__( 'This account uses multi-factor authentication, which this sign-in form can’t complete. Sign in from the site’s regular login page instead.', 'integration-workos' ),
 			[ 'status' => 403 ]
 		);
 	}

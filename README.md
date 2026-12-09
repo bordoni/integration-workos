@@ -33,7 +33,7 @@ Enterprise identity management for WordPress powered by [WorkOS](https://workos.
 - **Webhook Processing** — real-time sync of user, organization, and directory events
 - **REST API Authentication** — Bearer token auth for headless/decoupled WordPress
 - **Legacy Login Button** — Gutenberg block and classic widget (AuthKit-redirect flow)
-- **Login Bypass** — access the native WordPress login form via `?fallback=1` when WorkOS is unavailable
+- **Password Fallback** — opt-in native WordPress login form at `?fallback=1` (off by default; can't skip MFA)
 - **Activity Logging** — local database table with admin viewer for tracking authentication and sync events
 - **Audit Logging** — forward WordPress events (login, logout, post changes, user changes) to WorkOS Audit Logs
 - **Role-Based Login Redirects** — send users to different URLs after login based on their WordPress role
@@ -137,7 +137,7 @@ path. `login_mode=headless` (global) remains available for custom forms.
 
 `wp-login.php?action=login` is intercepted on `login_init` and the React shell
 renders in its place. All other actions — `logout`, `register`,
-`lostpassword`, `resetpass`, `confirmaction`, `postpass`, `?fallback=1`,
+`lostpassword`, `resetpass`, `confirmaction`, `postpass`, `?fallback=1` (Password Fallback on),
 `?workos=0` — pass through to core WP so WooCommerce, WP-CLI password
 resets, and email confirmation links keep working.
 
@@ -162,15 +162,56 @@ mode is useful for custom login forms you render yourself.
 
 ### Password Fallback
 
-When enabled, WordPress native password authentication remains available
-alongside WorkOS. Password reset and registration forms fall back to
-WordPress defaults.
+Off by default since 1.1.0. When on, anyone can skip WorkOS at
+`wp-login.php?fallback=1` and sign in with a WordPress password alone, so
+WorkOS SSO is skipped for every account that has a WordPress password. Leave it
+off unless you're moving accounts over from WordPress passwords.
+
+While it's on:
+
+- WordPress's own password check stays attached to `authenticate`, so
+  `wp_signon()`, XML-RPC and headless mode accept WordPress passwords too.
+- If WorkOS rejects a password in the AuthKit password form, the plugin tries
+  the WordPress password and, when it matches, writes it to WorkOS (or sends an
+  email code with "Require Email Confirmation on Fallback") and signs in
+  through WorkOS.
+- Password reset and the login button's "Sign in with password" link fall back
+  to WordPress.
+- It can't skip two-step verification. In `plugin` MFA mode a user who has or
+  needs MFA is refused; in `workos` and `off` modes every user linked to
+  WorkOS is refused, since WorkOS may ask them for a code. Application passwords keep
+  working. See [`docs/mfa.md`](docs/mfa.md#password-only-sign-ins).
+- Administrators see a warning on every admin screen and on **WorkOS →
+  Diagnostics**.
+
+Sites that turned it on and saved the setting before 1.1.0 keep it on. A site
+that never saved the settings form (for example, one set up only through
+wp-config.php constants) had no stored value, so it now gets the new default:
+off. To lock it off for good, so
+nobody can turn it on from the settings page:
+
+```php
+define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );
+// or per environment: WORKOS_PRODUCTION_ALLOW_PASSWORD_FALLBACK, WORKOS_STAGING_ALLOW_PASSWORD_FALLBACK
+```
+
+If WorkOS is down and nobody can sign in, use WP-CLI: it never goes through
+the login form, so it works whatever this setting says. For example,
+`wp option patch insert workos_production allow_password_fallback 1` turns
+it on for the production environment (use `patch update` once the key
+exists; a constant still wins), and `patch update … 0` turns it off again.
 
 ### Login Bypass
 
-If WorkOS is down or misconfigured, users can access the native WordPress
-login form by appending `?fallback=1` to the login URL. This bypasses the
-WorkOS redirect — and the React shell takeover — entirely.
+`?workos=0` is a separate escape hatch, off unless code enables it with the
+`workos_bypass_enabled` filter (and, optionally, `workos_bypass_check` for
+an IP allowlist). When it's active, the native form shows and WordPress's
+password check is available for that request even with Password Fallback
+off; users the plugin would ask for a code are still refused.
+
+With Password Fallback on, `?fallback=1` on the login URL shows the native
+WordPress login form and skips the WorkOS redirect and the React shell
+takeover. With it off, the parameter is ignored.
 
 ## Login Profiles
 

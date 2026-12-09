@@ -348,7 +348,7 @@ class Renderer {
 				. '</a>';
 		}
 
-		if ( $attrs['show_password_fallback'] && workos()->option( 'allow_password_fallback', true ) ) {
+		if ( $attrs['show_password_fallback'] && \WorkOS\Config::is_password_fallback_allowed() ) {
 			$fb_text = ! empty( $attrs['password_fallback_text'] ) ? $attrs['password_fallback_text'] : __( 'Sign in with password', 'integration-workos' );
 			$links  .= '<a href="' . esc_url( wp_login_url() . '?fallback=1' ) . '" class="workos-login-button__link">'
 				. esc_html( $fb_text )

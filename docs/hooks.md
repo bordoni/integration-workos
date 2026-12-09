@@ -221,7 +221,7 @@ Action, since 1.0.0.
 
 Fires when login bypass is activated.
 
-Fired from: [`Auth/LoginBypass.php:90`](../src/WorkOS/Auth/LoginBypass.php#L90).
+Fired from: [`Auth/LoginBypass.php:100`](../src/WorkOS/Auth/LoginBypass.php#L100).
 
 ### `workos_bypass_check`
 
@@ -245,7 +245,7 @@ Filter whether login bypass is enabled.
 |---|---|---|
 | `$enabled` | `bool` | Whether bypass is enabled. |
 
-Fired from: [`Auth/LoginBypass.php:108`](../src/WorkOS/Auth/LoginBypass.php#L108).
+Fired from: [`Auth/LoginBypass.php:118`](../src/WorkOS/Auth/LoginBypass.php#L118).
 
 ### `workos_change_email_can_initiate`
 
@@ -701,7 +701,7 @@ Filters whether a password-only sign-in may skip MFA for a user.
 | `$allow` | `bool` | Default false. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/PasswordGuard.php:193`](../src/WorkOS/Mfa/PasswordGuard.php#L193).
+Fired from: [`Mfa/PasswordGuard.php:253`](../src/WorkOS/Mfa/PasswordGuard.php#L253).
 
 ### `workos_mfa_block_message`
 
@@ -1194,7 +1194,7 @@ Filter whether signed-in users must have a linked WorkOS identity.
 |---|---|---|
 | `$required` | `bool` | Whether the identity gate is on. |
 
-Fired from: [`Config.php:220`](../src/WorkOS/Config.php#L220).
+Fired from: [`Config.php:240`](../src/WorkOS/Config.php#L240).
 
 ### `workos_role_sync_check_batch_size`
 
@@ -1219,7 +1219,7 @@ Fires after a user is authenticated via WorkOS.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$workos_data` | `array` | Full WorkOS auth response. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:219`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L219), [`Auth/Login.php:208`](../src/WorkOS/Auth/Login.php#L208), [`UI/Ajax.php:79`](../src/WorkOS/UI/Ajax.php#L79).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:219`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L219), [`Auth/Login.php:213`](../src/WorkOS/Auth/Login.php#L213), [`UI/Ajax.php:79`](../src/WorkOS/UI/Ajax.php#L79).
 
 ### `workos_user_created`
 

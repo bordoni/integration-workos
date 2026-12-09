@@ -54,6 +54,7 @@ Defined in `Plugin::init()`:
 - `WORKOS_ENVIRONMENT_ID` — Environment ID (overrides DB option)
 - `WORKOS_ENVIRONMENT` — Lock active environment (`production` or `staging`)
 - `WORKOS_RELINK_PROTECTION` — Re-link Protection on/off (see [`docs/identity-linking.md`](docs/identity-linking.md)); read on every call, so the settings page can't override it
+- `WORKOS_ALLOW_PASSWORD_FALLBACK` — Password Fallback on/off (off by default since 1.1.0); read on every call through `Config::is_password_fallback_allowed()`, which every fallback path uses, so the settings page can't override it
 - `WORKOS_REQUIRE_LINKED_IDENTITY` — Require Linked Identity gate (only while Re-link Protection is on; see [`docs/identity-linking.md`](docs/identity-linking.md))
 
 Per-environment constants (take priority over generic):
@@ -369,6 +370,7 @@ tests/
     ├── DirectorySyncTest.php                       # Directory sync tests
     ├── EntitlementGateTest.php                     # Entitlement gate tests
     ├── EventLoggerTest.php                         # Activity log event logger tests
+    ├── ConfigPasswordFallbackConstantTest.php      # (group `constants`) WORKOS_ALLOW_PASSWORD_FALLBACK beats a stored true, no notice, locked checkbox
     ├── IdentityGateTest.php                        # Require Linked Identity: setting, who is blocked, REST 403, page, connect URLs
     ├── LoginBypassTest.php                         # Login bypass tests
     ├── LoginLogoutTest.php                         # Login logout session revocation tests
@@ -380,6 +382,7 @@ tests/
     ├── OnboardingSyncTest.php                      # Onboarding sync tests
     ├── OptionsTest.php                             # Options classes tests
     ├── OrganizationManagerTest.php                 # Organization manager tests
+    ├── PasswordFallbackTest.php                    # Password fallback off by default on every path, `workos`/`off`-mode refusal of linked users' WP passwords (WorkOS-accepted sign-ins and app passwords pass), admin notice, Diagnostics row
     ├── PasswordResetTest.php                       # Legacy WP-side password reset guard tests
     ├── PasswordResetAdminRedirectValidatorTest.php  # Same-host redirect validator: accept absolute/relative same-host; reject cross-origin/protocol-relative/non-http; profile-default fallback chain
     ├── PasswordResetAdminRestApiTest.php            # `POST /admin/users/{id}/password-reset` — capability matrix, missing user, unlinked user, masked-email response, redirect_url validation, rate limit, activity-log row content

@@ -190,6 +190,26 @@ class Config {
 	}
 
 	/**
+	 * Whether the WordPress password fallback is on.
+	 *
+	 * Off unless an administrator turns it on. The constant
+	 * (`WORKOS_ALLOW_PASSWORD_FALLBACK` or `WORKOS_{ENV}_ALLOW_PASSWORD_FALLBACK`)
+	 * is read on every call, so a host that sets it can't be overridden from
+	 * the settings page.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return bool
+	 */
+	public static function is_password_fallback_allowed(): bool {
+		$constant = self::bool_constant( 'allow_password_fallback' );
+
+		return '' !== $constant
+			? (bool) constant( $constant )
+			: (bool) workos()->option( 'allow_password_fallback', false );
+	}
+
+	/**
 	 * Whether signed-in users must have a linked WorkOS identity to use the site.
 	 *
 	 * Only offered on top of Re-link Protection: the gate trusts links, and

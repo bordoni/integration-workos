@@ -217,6 +217,35 @@ class MfaLoginErrorsTest extends WPTestCase {
 		$this->assertInstanceOf( \WP_User::class, wp_authenticate( 'mfa-user@example.com', 'wp_password_123' ) );
 	}
 
+	/**
+	 * In `workos` mode a sign-in WorkOS accepted went through WorkOS's MFA,
+	 * so headless lets it through; a WordPress password for the same linked
+	 * user is refused.
+	 */
+	public function test_headless_workos_mode_accepts_workos_and_refuses_wp_password(): void {
+		add_filter( 'workos_mfa_mode', static fn() => 'workos' );
+		update_user_meta( $this->user_id, '_workos_user_id', 'user_mfa' );
+
+		$this->next_workos = [
+			'response' => [ 'code' => 200, 'message' => 'OK' ],
+			'body'     => wp_json_encode(
+				[
+					'access_token'  => 'eyJ.eyJzdWIiOiJ1c2VyX21mYSJ9.sig',
+					'refresh_token' => 'rt_ok',
+					'user'          => [ 'id' => 'user_mfa', 'email' => 'mfa-user@example.com' ],
+				]
+			),
+		];
+		$result = wp_authenticate( 'mfa-user@example.com', 'workos_password' );
+		$this->assertInstanceOf( \WP_User::class, $result );
+		$this->assertSame( $this->user_id, $result->ID );
+
+		$this->next_workos = $this->http( 400, [ 'code' => 'invalid_credentials' ] );
+		$refused           = wp_authenticate( 'mfa-user@example.com', 'wp_password_123' );
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 'workos_mfa_step_unsupported', $refused->get_error_code() );
+	}
+
 	// -------------------------------- Helpers --------------------------------
 
 	private function profile( string $enforce = Profile::MFA_ENFORCE_IF_REQUIRED ): Profile {

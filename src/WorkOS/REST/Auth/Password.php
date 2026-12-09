@@ -153,7 +153,7 @@ class Password extends BaseEndpoint {
 		// fallback would only sync it again and mail a second code. The
 		// same goes for an MFA step: the password was right, and only the
 		// second factor is missing.
-		if ( is_wp_error( $workos_response ) && ! $this->triggered_verification_email( $workos_response ) && ! MfaStep::is_mfa_error( $workos_response ) && workos()->option( 'allow_password_fallback', true ) ) {
+		if ( is_wp_error( $workos_response ) && ! $this->triggered_verification_email( $workos_response ) && ! MfaStep::is_mfa_error( $workos_response ) && \WorkOS\Config::is_password_fallback_allowed() ) {
 			// WorkOS rejected the password — fall back to WordPress authentication.
 			// Handles migrated users whose passwords were never synced to WorkOS.
 			// This sign-in finishes through LoginCompleter, which runs the

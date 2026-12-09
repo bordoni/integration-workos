@@ -88,9 +88,10 @@ class AuthKitRestPasswordTest extends WPTestCase {
 		update_option(
 			'workos_production',
 			[
-				'api_key'        => 'sk_test_fake',
-				'client_id'      => 'client_fake',
-				'environment_id' => 'environment_test',
+				'api_key'                 => 'sk_test_fake',
+				'client_id'               => 'client_fake',
+				'environment_id'          => 'environment_test',
+				'allow_password_fallback' => true,
 			]
 		);
 		\WorkOS\App::container()->get( \WorkOS\Options\Production::class )->reset();
@@ -668,17 +669,16 @@ class AuthKitRestPasswordTest extends WPTestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * When allow_password_fallback is disabled, WorkOS error is returned immediately
-	 * and wp_authenticate is never attempted.
+	 * When allow_password_fallback was never set (off by default), WorkOS error
+	 * is returned immediately and wp_authenticate is never attempted.
 	 */
-	public function test_fallback_skipped_when_option_disabled(): void {
+	public function test_fallback_skipped_by_default(): void {
 		update_option(
 			'workos_production',
 			[
-				'api_key'                 => 'sk_test_fake',
-				'client_id'               => 'client_fake',
-				'environment_id'          => 'environment_test',
-				'allow_password_fallback' => false,
+				'api_key'        => 'sk_test_fake',
+				'client_id'      => 'client_fake',
+				'environment_id' => 'environment_test',
 			]
 		);
 		\WorkOS\App::container()->get( \WorkOS\Options\Production::class )->reset();
@@ -847,6 +847,7 @@ class AuthKitRestPasswordTest extends WPTestCase {
 				'api_key'                                 => 'sk_test_fake',
 				'client_id'                               => 'client_fake',
 				'environment_id'                          => 'environment_test',
+				'allow_password_fallback'                 => true,
 				'wp_password_fallback_email_confirmation' => true,
 			]
 		);
@@ -897,6 +898,7 @@ class AuthKitRestPasswordTest extends WPTestCase {
 				'api_key'                                 => 'sk_test_fake',
 				'client_id'                               => 'client_fake',
 				'environment_id'                          => 'environment_test',
+				'allow_password_fallback'                 => true,
 				'wp_password_fallback_email_confirmation' => true,
 			]
 		);
@@ -946,6 +948,7 @@ class AuthKitRestPasswordTest extends WPTestCase {
 				'api_key'                                 => 'sk_test_fake',
 				'client_id'                               => 'client_fake',
 				'environment_id'                          => 'environment_test',
+				'allow_password_fallback'                 => true,
 				'wp_password_fallback_email_confirmation' => true,
 			]
 		);

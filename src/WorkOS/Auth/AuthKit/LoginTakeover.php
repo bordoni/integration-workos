@@ -164,7 +164,7 @@ class LoginTakeover {
 
 		// Classic-fallback opt-in (`?fallback=1`).
 		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) )
-			&& workos()->option( 'allow_password_fallback', true ) ) {
+			&& \WorkOS\Config::is_password_fallback_allowed() ) {
 			return false;
 		}
 

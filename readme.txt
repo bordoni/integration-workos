@@ -41,7 +41,7 @@ Integration with WorkOS connects your WordPress site with [WorkOS](https://worko
 * **Single Sign-On (SSO)** — legacy AuthKit redirect mode, per-profile selectable for SAML/OIDC connections.
 * **Headless mode** — intercept WordPress's `authenticate` filter for custom login forms.
 * **Legacy Login Button** — Gutenberg block and classic widget (AuthKit-redirect flow).
-* **Login Bypass** — Access the native WordPress login form via `?fallback=1` when WorkOS is unavailable.
+* **Password Fallback** — Opt-in native WordPress login form at `?fallback=1`. Off by default, and it can't skip two-step verification.
 * **Password Reset Integration** — Redirect password reset to WorkOS or fall back to WordPress.
 * **Registration Redirect** — Redirect registration to WorkOS AuthKit.
 * **REST API Authentication** — Verify WorkOS access tokens for headless/API usage.
@@ -87,7 +87,7 @@ Sign up at [workos.com](https://workos.com) and find your API Key and Client ID 
 
 = Can users still log in with passwords? =
 
-Yes, if "Password Fallback" is enabled in settings. Users can access the standard login form via `?fallback=1`.
+Only if "Password Fallback" is turned on in WorkOS → Settings. It is off by default since 1.1.0. When on, anyone can sign in with a WordPress password at `wp-login.php?fallback=1`, skipping WorkOS SSO; users with two-step verification are still refused. Lock it off with `define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );` in wp-config.php.
 
 = How do I add a login button to my site? =
 
@@ -107,7 +107,7 @@ Yes. Edit any profile and tick **Use a custom URL path**, then fill in the path 
 
 = What happens if WorkOS is down? =
 
-Users can bypass the WorkOS redirect by appending `?fallback=1` to the login URL (e.g., `wp-login.php?fallback=1`). This loads the standard WordPress login form with native password authentication.
+Use WP-CLI, which never goes through the login form. If you turned Password Fallback on, `wp-login.php?fallback=1` also shows the standard WordPress login form.
 
 = Can I require organization membership to log in? =
 
@@ -185,6 +185,7 @@ WorkOS is provided by WorkOS, Inc.
 * New: Look up and clear a customer's sign-in lockouts on WorkOS → Users or with `wp workos ratelimit check|clear <email>`. (#79)
 * New: Mark a customer's WorkOS email verified from WorkOS → Users or the user-edit screen when their sign-in code doesn't arrive. (#80)
 * New: For developers, helpers `workos_get_valid_access_token()`, `workos_send_password_reset()` and `workos_get_logout_url()`; the `workos_user_metadata` filter and `workos_sync_user_metadata()` to keep a site's own IDs on the WorkOS user; filterable rate-limit policies and a `rate_limited` Activity Log entry. (#73, #74, #76)
+* Security: Password fallback is off by default, and it can't skip MFA. Sites that turned it on keep it, with a warning for administrators and on Diagnostics; `WORKOS_ALLOW_PASSWORD_FALLBACK` locks it. In `workos` and `off` MFA modes, WordPress-password sign-ins are refused for users linked to WorkOS.
 * Security: Several ways around the second factor are closed: password-only sign-ins (`?fallback=1`, `wp_signon()`, headless, the login button) refuse users with MFA, Bearer tokens from other apps no longer act for them, wrong codes are capped per account, and factors added or removed in WorkOS are followed. (#85, #88, #91)
 * Fix: MFA challenges from WorkOS reach the sign-in form, and the MFA challenge, verify and factor-delete calls use endpoints WorkOS has. (#85)
 * Fix: First and last name edits made in WordPress now reach WorkOS. (#75)
@@ -339,7 +340,7 @@ Base platform:
 == Upgrade Notice ==
 
 = 1.1.0 =
-Adds two-step verification (MFA). By default only users with an authenticator, or in a role you require (WorkOS → Settings → Authentication), get a code step; use `workos` mode if WorkOS MFA is Required. Password-only sign-ins refuse MFA users. See the changelog.
+Adds two-step verification (MFA). By default only users with an authenticator, or in a role you require (WorkOS → Settings → Authentication), get a code step; use `workos` mode if WorkOS MFA is Required. Password-only sign-ins refuse MFA users, and password fallback is now off unless you turned it on. See the changelog.
 
 = 1.0.13 =
 Fixes the page language on the full-page sign-in for screen readers. No settings or behavior change otherwise.
