@@ -103,7 +103,7 @@ Fires when a WorkOS user is linked to one WP user while its email belongs to ano
 | `$source` | `string` | What is signing in or syncing. |
 | `$refused` | `bool` | Whether the sign-in was refused. |
 
-Fired from: [`Sync/UserSync.php:269`](../src/WorkOS/Sync/UserSync.php#L269).
+Fired from: [`Sync/UserSync.php:290`](../src/WorkOS/Sync/UserSync.php#L290).
 
 ### `workos_activity_logged`
 
@@ -726,7 +726,7 @@ Filters whether a split account refuses the sign-in.
 | `$workos_user` | `array` | WorkOS user data. |
 | `$source` | `string` | What is signing in or syncing. |
 
-Fired from: [`Sync/UserSync.php:228`](../src/WorkOS/Sync/UserSync.php#L228).
+Fired from: [`Sync/UserSync.php:249`](../src/WorkOS/Sync/UserSync.php#L249).
 
 ### `workos_relink_protection_enabled`
 
@@ -788,7 +788,7 @@ Fires when a brand-new WP user is created via WorkOS authentication.
 | `$user_id` | `int` | WP user ID. |
 | `$workos_user` | `array` | WorkOS user data. |
 
-Fired from: [`Sync/UserSync.php:173`](../src/WorkOS/Sync/UserSync.php#L173).
+Fired from: [`Sync/UserSync.php:194`](../src/WorkOS/Sync/UserSync.php#L194).
 
 ### `workos_user_is_deactivated`
 
@@ -816,7 +816,7 @@ Fires when Re-link Protection refuses to move a WP user to a different WorkOS us
 | `$workos_user` | `array` | WorkOS user data that tried to claim it. |
 | `$source` | `string` | What tried to link (e.g. 'login', 'webhook'). |
 
-Fired from: [`Sync/UserSync.php:451`](../src/WorkOS/Sync/UserSync.php#L451).
+Fired from: [`Sync/UserSync.php:472`](../src/WorkOS/Sync/UserSync.php#L472).
 
 ### `workos_user_linked`
 
@@ -831,7 +831,7 @@ Fires when a WP user is linked to a WorkOS user it wasn't linked to before.
 | `$previous_id` | `string` | WorkOS user ID linked before, or '' for a first link. |
 | `$source` | `string` | What linked (e.g. 'login', 'webhook', 'cli_link'). |
 
-Fired from: [`Sync/UserSync.php:396`](../src/WorkOS/Sync/UserSync.php#L396).
+Fired from: [`Sync/UserSync.php:417`](../src/WorkOS/Sync/UserSync.php#L417).
 
 ### `workos_user_list_column_actions`
 
