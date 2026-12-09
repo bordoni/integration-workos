@@ -96,7 +96,7 @@ class PasswordGuard {
 		// Before every authenticator: each sign-in starts with no exemption.
 		add_filter( 'authenticate', [ $this, 'reset' ], 0 );
 		// After every authenticator (core's run at 20, spam checks at 99).
-		add_filter( 'authenticate', [ $this, 'guard' ], 100 );
+		add_filter( 'authenticate', [ $this, 'guard' ], 100, 3 );
 		add_action( 'application_password_did_authenticate', [ $this, 'note_app_password' ] );
 		add_filter( 'workos_relink_protected', [ $this, 'protect_link' ], 10, 2 );
 	}
@@ -168,16 +168,20 @@ class PasswordGuard {
 	/**
 	 * `authenticate` filter: refuse a password-only sign-in that would skip MFA.
 	 *
-	 * @param WP_User|WP_Error|null $user Result so far.
+	 * @param WP_User|WP_Error|null $user     Result so far.
+	 * @param string                $username Username or email (unused).
+	 * @param string                $password Password; empty for a cookie run such as `wp_signon( [] )`.
 	 *
 	 * @return WP_User|WP_Error|null
 	 */
-	public function guard( $user ) {
+	public function guard( $user, $username = '', $password = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
 		if ( ! $user instanceof WP_User || ( $this->app_password_user > 0 && $this->app_password_user === (int) $user->ID ) ) {
 			return $user;
 		}
 
-		$wp_password = $this->workos_user !== (int) $user->ID;
+		// A run with no password (core's cookie check) or one WorkOS accepted
+		// didn't check a WordPress password.
+		$wp_password = '' !== (string) $password && $this->workos_user !== (int) $user->ID;
 
 		return $this->skips_mfa( (int) $user->ID, $wp_password ) ? MfaStep::unsupported_error() : $user;
 	}
@@ -222,7 +226,8 @@ class PasswordGuard {
 
 		if ( Settings::MODE_PLUGIN === $mode ) {
 			$must = $this->policy->is_enrolled( $user_id ) || $this->policy->is_required( $user_id );
-		} elseif ( $wp_password ) {
+		} elseif ( $wp_password && workos()->is_enabled() ) {
+			// With WorkOS not configured there is no WorkOS sign-in to send them to.
 			$must = User::is_sso( $user_id );
 		} else {
 			return false;

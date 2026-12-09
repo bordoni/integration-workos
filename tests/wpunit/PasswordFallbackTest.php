@@ -38,7 +38,13 @@ class PasswordFallbackTest extends WPTestCase {
 		Config::set_active_environment( 'production' );
 		$this->store( [] );
 
-		$this->linked = (int) wp_create_user( 'fallback_linked', 'wp_password_123', 'linked@example.com' );
+		$this->linked = static::factory()->user->create(
+			[
+				'user_login' => 'fallback_linked',
+				'user_pass'  => 'wp_password_123',
+				'user_email' => 'linked@example.com',
+			]
+		);
 		UserSync::link_user( $this->linked, [ 'id' => 'user_fallback', 'email' => 'linked@example.com' ], 'test' );
 	}
 
@@ -216,6 +222,19 @@ class PasswordFallbackTest extends WPTestCase {
 		// The documented filter can still let a WordPress password through.
 		add_filter( 'workos_mfa_allow_password_fallback', '__return_true' );
 		$this->assertSame( $this->linked, apply_filters( 'authenticate', $user, 'fallback_linked', 'x' )->ID );
+	}
+
+	public function test_workos_mode_keeps_a_signed_in_user_and_an_unconfigured_site_working(): void {
+		add_filter( 'workos_mfa_mode', static fn() => 'off' );
+		$user = get_userdata( $this->linked );
+
+		// wp-login.php runs wp_signon( [] ): core's cookie check, no password.
+		$this->assertSame( $this->linked, apply_filters( 'authenticate', $user, '', '' )->ID );
+
+		// Without WorkOS credentials there is no WorkOS sign-in to send them to.
+		update_option( 'workos_production', [ 'allow_password_fallback' => true ] );
+		App::container()->get( Production::class )->reset();
+		$this->assertSame( $this->linked, wp_authenticate( 'fallback_linked', 'wp_password_123' )->ID );
 	}
 
 	// ------------------------------ Admin warnings ------------------------------
