@@ -17,7 +17,9 @@ Linking a user that has no link yet, or writing the same link again, is unaffect
 
 One WorkOS user maps to one WordPress user. With protection on (or `--force`), `link_user()` also refuses a WorkOS ID that is already linked to a different WordPress user.
 
-The checks are read-then-write with no lock. Two first links that run at the same moment for one WorkOS user (a sign-in and the `user.created` webhook, say) can both pass them. When both match the same WordPress user by email, the same link is written twice and nothing is lost. When neither finds one, both can create a WordPress user (WordPress's own email check is read-then-write too), leaving two accounts linked to one WorkOS user; lookups then return the first by login. It needs both requests inside the same few milliseconds, and `wp workos user unlink` plus deleting the spare account clears it.
+Two links of one WorkOS user at the same moment (a sign-in and the `user.created` webhook, or two webhook retries) can't both pass these checks. `link_user()` runs them and writes the link under a short lock on the WorkOS ID: MySQL `GET_LOCK()`, or a row in the options table where `GET_LOCK()` isn't available. The second request waits, then sees the first one's link: the same WordPress user gets the same link again (no second `workos_user_linked`), and a different one is refused. If the lock isn't free within 5 seconds (`workos_link_lock_timeout` filter), nothing is linked and the error goes to the debug log. With protection off and no `--force` there are no checks to run and no lock.
+
+When neither request finds a WordPress user by email, both can still create one (WordPress's own email check is read-then-write). Only the first gets the link. The second account stays unlinked, although the request that created it still carries on with it; it can be deleted.
 
 Reassigning an account on purpose stays possible, and is explicit:
 
@@ -69,6 +71,18 @@ The constant is read on every call, not only when it's synced into the options r
 
 The `workos_relink_protection_enabled` filter has the last word.
 
+## New WordPress users whose email is already in WorkOS
+
+A WordPress user created on the site (guest checkout, an import, an administrator adding an account) is pushed to WorkOS, and so is one synced by hand (`wp workos sync`, `wp workos user sync --direction=push`, the WorkOS sync actions on the Users screen). When that email already belongs to a WorkOS user, WorkOS refuses the create with `email_not_available`. The plugin never links by email alone, so the account stays unlinked until the person signs in. Then:
+
+- The existing WorkOS user is looked up by email and stored on the WordPress user as a **pending match** (`_workos_pending_match`: WorkOS ID, source, time). It is not a link: `_workos_user_id` stays empty, and Re-link Protection still applies. When that WorkOS user is already linked to a different WordPress user, nothing is stored.
+- `workos_user_push_failed` fires with the existing WorkOS ID, so the site can tell the customer to sign in with their existing account. It fires for every other failed create too, with `null`.
+- The debug log records it.
+
+When the person signs in with that WorkOS account, sign-in matches the WordPress user by email and links it (the WordPress user has no link yet, so Re-link Protection allows it), the pending match is cleared, and `workos_user_linked` fires.
+
+Both paths send `email_verified => true` to WorkOS by default. `workos_push_user_email_verified` changes that per user.
+
 ## Hooks
 
 ```php
@@ -82,6 +96,17 @@ do_action( 'workos_user_linked', int $wp_user_id, string $workos_id, string $pre
  * Re-link Protection kept a WP user on its current WorkOS user.
  */
 do_action( 'workos_user_link_refused', int $wp_user_id, string $current_id, array $workos_user, string $source );
+
+/**
+ * A WP user couldn't be created in WorkOS. $existing_id is the WorkOS user
+ * that already has the email, or null.
+ */
+do_action( 'workos_user_push_failed', int $user_id, WP_Error $error, ?string $existing_id );
+
+/**
+ * `email_verified` sent when a WP user is created in WorkOS. Default true.
+ */
+apply_filters( 'workos_push_user_email_verified', bool $verified, int $user_id, array $userdata );
 ```
 
 `$source` is one of `login`, `authkit`, `ajax_login`, `webhook`, `directory_sync`, `cli_import`, `cli_link`, `onboarding`, `password_reset`, `user_register`, `manual_sync`.
