@@ -14,8 +14,9 @@ Enterprise identity management for WordPress powered by [WorkOS](https://workos.
 - **Login Profiles** — admin-defined presets (enabled methods, pinned organization, signup/invite/reset toggles, MFA policy, branding) managed through a React admin editor at **WorkOS → Login Profiles**
 - **Sign-in methods**: email + password, magic code, social OAuth (Google, Microsoft, GitHub, Apple), passkey
 - **In-app flows**: self-serve sign-up with email verification, invitation acceptance, password reset (two-field new-password form with `wp.passwordStrength.meter` gating, optional auto-login on success, post-reset `redirect_url` validated same-host)
-- **Admin-triggered password reset** — send a WorkOS reset email on behalf of any linked user via `POST /wp-json/workos/v1/admin/users/{id}/password-reset` (gated by `edit_user($id)` so the same route covers self-service). Surfaced as a row action under the **WorkOS column** on `wp-admin/users.php`, a button on the user-edit screen, a per-row button on the WorkOS Users admin page, and a `[workos:password-reset]` shortcode. Successful sends are audited as `password_reset.admin_sent` in the activity log; emails point at the in-site React shell (`/workos/login/{slug}?token=…&redirect_to=…`) and the new password is mirrored to the linked WP user so `?fallback=1` / `wp_authenticate` / REST app passwords stay in sync. See [`docs/password-reset.md`](docs/password-reset.md).
+- **Admin-triggered password reset** — send a WorkOS reset email on behalf of any linked user via `POST /wp-json/workos/v1/admin/users/{id}/password-reset` (gated by `workos_send_password_reset`, which maps to `edit_user($id)` so the same route covers self-service). Surfaced as a row action under the **WorkOS column** on `wp-admin/users.php`, a button on the user-edit screen, a per-row button on the WorkOS Users admin page, and a `[workos:password-reset]` shortcode. Successful sends are audited as `password_reset.admin_sent` in the activity log; emails point at the in-site React shell (`/workos/login/{slug}?token=…&redirect_to=…`) and the new password is mirrored to the linked WP user so `?fallback=1` / `wp_authenticate` / REST app passwords stay in sync. See [`docs/password-reset.md`](docs/password-reset.md).
 - **Change email** — WorkOS-verified, conflict-guarded email-change flow. Self-service via `[workos:change-email]` shortcode confirms a WP-side hashed token sent to the new address (with a cancel-link notice to the old address) before committing; an admin acting on *another* account commits immediately (gated by `edit_users`, no verification round-trip). Admin surfaces are a row action under the **WorkOS column** on `wp-admin/users.php`, a panel on the user-edit screen, and a "Change email" action on the **WorkOS → Users** admin page. A configurable conflict policy (`block`, `allow_orphan`, `merge_request`) keeps the new email from silently overwriting another local WP user. Commits to WorkOS first (via `update_user`) then mirrors into WP, with a 60-second in-progress transient that short-circuits the webhook fan-back. See [`docs/change-email.md`](docs/change-email.md).
+- **Mark email verified** — for a customer whose sign-in code never arrives, support can mark the linked WorkOS email verified (after confirming who they are another way) from the **WorkOS → Users** screen or the WorkOS panel on the user-edit screen. `POST /wp-json/workos/v1/admin/users/{id}/verify-email`, gated by `workos_verify_email` (maps to `edit_users`), asks for confirmation, and is logged as `email.admin_verified` with who did it. See [`docs/capabilities.md`](docs/capabilities.md).
 - **Skeleton placeholders** on every AuthKit surface (wp-login.php takeover, `/workos/login/{profile}`, shortcode) — pre-hydration markup from PHP plus a React `FlowSkeleton` during bootstrap, mirroring the real card heights so swap-in is a flicker not a jump.
 - **MFA** — TOTP, SMS, WebAuthn/passkey with full enrollment + challenge UI; profile-level `mfa.enforce` (`never` / `if_required` / `always`) and factor allowlist
 - **Profile routing rules** — ordered `redirect_to` glob / `referrer_host` / `user_role` matchers pick the right profile per request
@@ -82,6 +83,31 @@ Go to **Settings > WorkOS** in the WordPress admin. The settings page has three 
 | **Users** | Deprovision action, content reassignment, role mapping table |
 
 The plugin supports two environments — **Production** and **Staging** — with separate credentials for each. An admin bar badge shows which environment is active.
+
+### Refresh a linked user's profile and role
+
+On **Users**, click **Re-sync from WorkOS** under the user's WorkOS ID, or select
+users and choose the same bulk action. With an organization configured, this
+fetches the current WorkOS membership, updates the stored membership and mapped
+WordPress role, then refreshes profile fields. **Sync Roles from WorkOS** performs
+the membership and role refresh without changing profile fields.
+
+These actions require permission to edit and promote each selected user. Without
+a configured organization, full re-sync refreshes profile fields only and requires
+edit permission. The role-only action requires an organization.
+
+Failed requests, missing or inactive memberships, and unmapped roles are reported
+as errors. They do not assign a fallback role or automatically deprovision the
+user. Review the reported membership or mapping problem before retrying. A login
+that omits role data preserves the stored membership role.
+
+The existing CLI pull commands use the same full refresh. With WP-CLI installed
+and the plugin configured, refresh one linked user (replace `42` with their
+WordPress user ID):
+
+```bash
+wp workos user sync 42 --direction=pull
+```
 
 ### wp-config.php Constants
 
@@ -289,7 +315,9 @@ The token is verified using WorkOS JWKS and mapped to a WordPress user via their
 The plugin exposes a stable, read-only API for checking WorkOS state on
 a WP user so integrations don't need to know what meta keys the plugin
 stores. Everything lives in `WorkOS\User` (instance-free static class)
-with matching global function shortcuts.
+with matching global function shortcuts. A few session helpers (a valid
+access token, the logout URL, sending a password reset) sit alongside
+them so integrations never call the WorkOS API themselves.
 
 ### `WorkOS\User` methods
 
@@ -303,10 +331,13 @@ with matching global function shortcuts.
 | `User::get_session_id( $user_id = 0 )` | `string` | WorkOS `sid` claim for the active session             |
 | `User::get_organization_id( $user_id = 0 )` | `string` | WorkOS organization id pinned to the user        |
 | `User::snapshot( $user_id = 0 )`      | `array`  | All of the above in one predictable payload            |
+| `User::get_valid_access_token( $user_id = 0 )` | `string\|WP_Error` | Access token, refreshed first when it has expired or expires within 60s |
+| `User::get_logout_url( $user_id = 0, $return_to = '' )` | `string` | WorkOS logout URL for the stored session, or `wp_logout_url()` |
 
 All methods accept `0` (or omitted) to target the currently-authenticated
-user. All return empty strings / `false` safely when no user is available,
-so there's no need to null-check `get_current_user_id()` first.
+user. The read methods return empty strings / `false` safely when no user
+is available, so there's no need to null-check `get_current_user_id()`
+first. `get_valid_access_token()` returns a `WP_Error` instead.
 
 The meta keys are also exposed as constants (`User::META_WORKOS_ID`,
 `META_ACCESS_TOKEN`, etc.) for callers that need them in SQL queries or
@@ -318,8 +349,19 @@ REST schemas.
 workos_is_sso_user( $user_id = 0 );       // bool   — is the user linked?
 workos_has_active_session( $user_id = 0 ); // bool  — is a session stored?
 workos_get_user_id( $user_id = 0 );       // string — WorkOS user id
-workos_get_access_token( $user_id = 0 );  // string — current access token
+workos_get_access_token( $user_id = 0 );  // string — current access token, as stored
+
+workos_get_valid_access_token( $user_id = 0 );            // string|WP_Error — refreshed when needed
+workos_send_password_reset( $user_id, $args = [] );        // true|WP_Error  — same path as the admin action
+workos_get_logout_url( $user_id = 0, $return_to = '' );   // string          — WorkOS or WP logout URL
+workos_sync_user_metadata( $user_id );                    // bool|WP_Error   — write the user's WorkOS metadata now
 ```
+
+The last four call WorkOS (or build WorkOS URLs) through the plugin's
+own client and settings. See [`docs/php-helpers.md`](docs/php-helpers.md)
+for examples and error codes. `workos_sync_user_metadata()` is the one
+helper that writes: it pushes the keys from the `workos_user_metadata`
+filter to WorkOS. See [`docs/user-metadata.md`](docs/user-metadata.md).
 
 ### Distinguishing "linked" vs "currently signed in"
 
@@ -370,6 +412,8 @@ before authorizing a sensitive action), verify via
 `workos()->api()->verify_access_token( $token )`.
 
 ## Hooks Reference
+
+The most-used hooks, with examples. Every hook the plugin fires, with its arguments and call sites, is in [`docs/hooks.md`](docs/hooks.md) (generated from the source).
 
 ### Filters
 
@@ -512,6 +556,28 @@ add_filter( 'workos_logout_redirect_should_apply', function ( $should_apply, $us
         return false;
     }
     return $should_apply;
+}, 10, 2 );
+```
+
+#### `workos_user_metadata`
+
+Add your own keys to the user's WorkOS metadata (a billing customer number, a legacy account ID) so other apps on the same WorkOS environment can read them. Merged with the keys already on the user; the plugin's `puid:{site}` key can't be changed or removed. Entries over WorkOS's limits (10 keys, 40-character keys, 600-character values, ASCII) are skipped and logged. Unchanged keys cost no API call. See [`docs/user-metadata.md`](docs/user-metadata.md).
+
+**Parameters:**
+
+- `array $metadata` — Keys this site writes, starting with `puid:{site}`.
+- `int $wp_user_id` — WP user ID.
+- `string $workos_id` — WorkOS user ID.
+
+**Example:**
+
+```php
+add_filter( 'workos_user_metadata', function ( $metadata, $wp_user_id ) {
+    $customer_id = get_user_meta( $wp_user_id, 'billing_customer_id', true );
+    if ( $customer_id ) {
+        $metadata['billing_customer_id'] = (string) $customer_id;
+    }
+    return $metadata;
 }, 10, 2 );
 ```
 
@@ -766,7 +832,7 @@ All commands that display data support these output formats:
 
 - PHP 7.4+
 - Composer
-- Node.js 20+
+- Node.js 24+
 - bun
 - [slic](https://github.com/stellarwp/slic) (for running tests)
 
