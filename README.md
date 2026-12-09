@@ -178,8 +178,8 @@ While it's on:
 - Password reset and the login button's "Sign in with password" link fall back
   to WordPress.
 - It can't skip two-step verification. In `plugin` MFA mode a user who has or
-  needs MFA is refused; in `workos` mode every user linked to WorkOS is
-  refused, since WorkOS asks them for the code. Application passwords keep
+  needs MFA is refused; in `workos` and `off` modes every user linked to
+  WorkOS is refused, since WorkOS may ask them for a code. Application passwords keep
   working. See [`docs/mfa.md`](docs/mfa.md#password-only-sign-ins).
 - Administrators see a warning on every admin screen and on **WorkOS →
   Diagnostics**.

@@ -18,6 +18,7 @@ namespace WorkOS\Tests\Wpunit;
 
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use PHPUnit\Framework\Attributes\Group;
+use WorkOS\Admin\DiagnosticsPage;
 use WorkOS\Admin\Settings;
 use WorkOS\App;
 use WorkOS\Config;
@@ -64,6 +65,12 @@ class ConfigPasswordFallbackConstantTest extends WPTestCase {
 	public function test_constant_wins_over_a_stored_true(): void {
 		$this->assertTrue( (bool) workos()->option( 'allow_password_fallback' ) );
 		$this->assertFalse( Config::is_password_fallback_allowed() );
+
+		$method = new \ReflectionMethod( DiagnosticsPage::class, 'check_password_fallback' );
+		$method->setAccessible( true );
+		$row = $method->invoke( new DiagnosticsPage() );
+		$this->assertTrue( $row['pass'] );
+		$this->assertStringContainsString( 'locked by', $row['detail'] );
 	}
 
 	public function test_no_notice_and_a_locked_checkbox(): void {

@@ -21,7 +21,7 @@ use WorkOS\Sync\UserSync;
 use WorkOS\UI\Renderer;
 
 /**
- * Every fallback path reads the same default, and `workos` MFA mode refuses linked users.
+ * Every fallback path reads the same default, and `workos`/`off` MFA modes refuse linked users' WordPress passwords.
  */
 class PasswordFallbackTest extends WPTestCase {
 
@@ -161,7 +161,7 @@ class PasswordFallbackTest extends WPTestCase {
 		$this->assertStringContainsString( 'regular login page', $result->get_error_message() );
 	}
 
-	public function test_workos_mode_lets_unlinked_users_and_off_mode_through(): void {
+	public function test_unlinked_users_pass_and_off_mode_refuses_linked_users(): void {
 		$this->store( [ 'allow_password_fallback' => true ] );
 		$unlinked = self::factory()->user->create( [ 'user_login' => 'local_admin', 'user_pass' => 'local_pw_123' ] );
 
@@ -169,9 +169,12 @@ class PasswordFallbackTest extends WPTestCase {
 		$this->assertSame( $unlinked, wp_authenticate( 'local_admin', 'local_pw_123' )->ID );
 		$this->assertWPError( wp_authenticate( 'fallback_linked', 'wp_password_123' ) );
 
+		// `off` only drops the plugin's step; WorkOS may still ask for a code.
 		remove_all_filters( 'workos_mfa_mode' );
 		add_filter( 'workos_mfa_mode', static fn() => 'off' );
-		$this->assertSame( $this->linked, wp_authenticate( 'fallback_linked', 'wp_password_123' )->ID );
+		$this->assertWPError( wp_authenticate( 'fallback_linked', 'wp_password_123' ) );
+		$this->assertSame( $unlinked, wp_authenticate( 'local_admin', 'local_pw_123' )->ID );
+		$this->assertFalse( App::container()->get( PasswordGuard::class )->must_use_mfa( $this->linked ) );
 	}
 
 	public function test_workos_mode_keeps_the_application_password_exemption(): void {

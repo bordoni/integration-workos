@@ -701,7 +701,7 @@ Filters whether a password-only sign-in may skip MFA for a user.
 | `$allow` | `bool` | Default false. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/PasswordGuard.php:246`](../src/WorkOS/Mfa/PasswordGuard.php#L246).
+Fired from: [`Mfa/PasswordGuard.php:247`](../src/WorkOS/Mfa/PasswordGuard.php#L247).
 
 ### `workos_mfa_block_message`
 

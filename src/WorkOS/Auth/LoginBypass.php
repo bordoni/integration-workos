@@ -76,10 +76,10 @@ class LoginBypass {
 		// With Password Fallback off, Login removed core's password check on
 		// `init`. A bypass the site enabled on purpose puts it back for this
 		// request; PasswordGuard still refuses users it would skip MFA for.
-		if ( ! has_filter( 'authenticate', 'wp_authenticate_username_password' ) ) {
+		if ( false === has_filter( 'authenticate', 'wp_authenticate_username_password' ) ) {
 			add_filter( 'authenticate', 'wp_authenticate_username_password', 20, 3 );
 		}
-		if ( ! has_filter( 'authenticate', 'wp_authenticate_email_password' ) ) {
+		if ( false === has_filter( 'authenticate', 'wp_authenticate_email_password' ) ) {
 			add_filter( 'authenticate', 'wp_authenticate_email_password', 20, 3 );
 		}
 

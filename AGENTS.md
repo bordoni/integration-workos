@@ -382,7 +382,7 @@ tests/
     ├── OnboardingSyncTest.php                      # Onboarding sync tests
     ├── OptionsTest.php                             # Options classes tests
     ├── OrganizationManagerTest.php                 # Organization manager tests
-    ├── PasswordFallbackTest.php                    # Password fallback off by default on every path, `workos`-mode refusal of linked users' WP passwords (WorkOS-accepted sign-ins and app passwords pass), admin notice, Diagnostics row
+    ├── PasswordFallbackTest.php                    # Password fallback off by default on every path, `workos`/`off`-mode refusal of linked users' WP passwords (WorkOS-accepted sign-ins and app passwords pass), admin notice, Diagnostics row
     ├── PasswordResetTest.php                       # Legacy WP-side password reset guard tests
     ├── PasswordResetAdminRedirectValidatorTest.php  # Same-host redirect validator: accept absolute/relative same-host; reject cross-origin/protocol-relative/non-http; profile-default fallback chain
     ├── PasswordResetAdminRestApiTest.php            # `POST /admin/users/{id}/password-reset` — capability matrix, missing user, unlinked user, masked-email response, redirect_url validation, rate limit, activity-log row content

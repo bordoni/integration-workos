@@ -31,8 +31,8 @@ defined( 'ABSPATH' ) || exit;
  * the sign-in it authenticated: an XML-RPC `system.multicall` runs several
  * sign-ins in one request.
  *
- * In `workos` mode WorkOS asks for the code, but a WordPress password
- * never reaches WorkOS, so a WordPress-password sign-in is refused for
+ * In `workos` and `off` modes WorkOS may ask for the code, but a WordPress
+ * password never reaches WorkOS, so a WordPress-password sign-in is refused for
  * every user linked to WorkOS: the plugin can't tell which of them WorkOS
  * would challenge. A sign-in WorkOS itself accepted (headless mode, the
  * login button) already went through WorkOS's MFA and isn't refused.
@@ -152,8 +152,8 @@ class PasswordGuard {
 	/**
 	 * Note that WorkOS authenticated this user in the current sign-in.
 	 *
-	 * WorkOS ran its own MFA for that sign-in, so `workos` mode doesn't
-	 * refuse it. The `plugin` mode check still applies.
+	 * WorkOS ran its own MFA for that sign-in, so `workos` and `off` modes
+	 * don't refuse it. The `plugin` mode check still applies.
 	 *
 	 * @since 1.1.0
 	 *
@@ -186,8 +186,8 @@ class PasswordGuard {
 	 * Whether a password-only sign-in WorkOS accepted would skip this user's MFA.
 	 *
 	 * Asked by the paths that authenticate with WorkOS first (headless
-	 * mode, the login button). Only `plugin` mode can say yes here: in
-	 * `workos` mode WorkOS already asked for its code.
+	 * mode, the login button). Only `plugin` mode can say yes here: in the
+	 * other modes WorkOS already asked for any code it wanted.
 	 *
 	 * @param int $user_id WP user ID.
 	 *
@@ -206,9 +206,10 @@ class PasswordGuard {
 	 * linked to WorkOS aren't held to a profile setting, so turning on
 	 * `always` can't lock out a site's local administrators.
 	 *
-	 * In `workos` mode, when a WordPress password was what got checked: true
-	 * for every user linked to WorkOS, since WorkOS asks them for the second
-	 * factor and a WordPress password skips it. Accounts not linked to
+	 * In `workos` and `off` modes, when a WordPress password was what got
+	 * checked: true for every user linked to WorkOS, since WorkOS may ask them
+	 * for a second factor (`off` only turns off the plugin's own step) and a
+	 * WordPress password skips it. Accounts not linked to
 	 * WorkOS have no WorkOS factor to skip.
 	 *
 	 * @param int  $user_id     WP user ID.
@@ -219,10 +220,10 @@ class PasswordGuard {
 	private function skips_mfa( int $user_id, bool $wp_password ): bool {
 		$mode = $this->settings->mode();
 
-		if ( Settings::MODE_WORKOS === $mode && $wp_password ) {
-			$must = User::is_sso( $user_id );
-		} elseif ( Settings::MODE_PLUGIN === $mode ) {
+		if ( Settings::MODE_PLUGIN === $mode ) {
 			$must = $this->policy->is_enrolled( $user_id ) || $this->policy->is_required( $user_id );
+		} elseif ( $wp_password ) {
+			$must = User::is_sso( $user_id );
 		} else {
 			return false;
 		}

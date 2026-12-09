@@ -185,7 +185,7 @@ WorkOS is provided by WorkOS, Inc.
 * New: Look up and clear a customer's sign-in lockouts on WorkOS → Users or with `wp workos ratelimit check|clear <email>`. (#79)
 * New: Mark a customer's WorkOS email verified from WorkOS → Users or the user-edit screen when their sign-in code doesn't arrive. (#80)
 * New: For developers, helpers `workos_get_valid_access_token()`, `workos_send_password_reset()` and `workos_get_logout_url()`; the `workos_user_metadata` filter and `workos_sync_user_metadata()` to keep a site's own IDs on the WorkOS user; filterable rate-limit policies and a `rate_limited` Activity Log entry. (#73, #74, #76)
-* Security: Password fallback is off by default, and it can't skip MFA. Sites that turned it on keep it, with a warning for administrators and on Diagnostics; `WORKOS_ALLOW_PASSWORD_FALLBACK` locks it. In `workos` MFA mode, password-only sign-ins are refused for users linked to WorkOS.
+* Security: Password fallback is off by default, and it can't skip MFA. Sites that turned it on keep it, with a warning for administrators and on Diagnostics; `WORKOS_ALLOW_PASSWORD_FALLBACK` locks it. In `workos` and `off` MFA modes, WordPress-password sign-ins are refused for users linked to WorkOS.
 * Security: Several ways around the second factor are closed: password-only sign-ins (`?fallback=1`, `wp_signon()`, headless, the login button) refuse users with MFA, Bearer tokens from other apps no longer act for them, wrong codes are capped per account, and factors added or removed in WorkOS are followed. (#85, #88, #91)
 * Fix: MFA challenges from WorkOS reach the sign-in form, and the MFA challenge, verify and factor-delete calls use endpoints WorkOS has. (#85)
 * Fix: First and last name edits made in WordPress now reach WorkOS. (#75)

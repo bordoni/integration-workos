@@ -193,7 +193,7 @@ class Login {
 		}
 
 		// WorkOS checked this password and ran its own MFA, so the guard's
-		// `workos`-mode refusal of WordPress passwords doesn't apply.
+		// refusal of WordPress passwords for linked users doesn't apply.
 		$guard->note_workos_auth( (int) $wp_user->ID );
 
 		// Store tokens.
