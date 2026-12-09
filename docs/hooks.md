@@ -107,7 +107,7 @@ Fires when a WorkOS user is linked to one WP user while its email belongs to ano
 | `$source` | `string` | What is signing in or syncing. |
 | `$refused` | `bool` | Whether the sign-in was refused. |
 
-Fired from: [`Sync/UserSync.php:295`](../src/WorkOS/Sync/UserSync.php#L295).
+Fired from: [`Sync/UserSync.php:316`](../src/WorkOS/Sync/UserSync.php#L316).
 
 ### `workos_activity_logged`
 
@@ -645,7 +645,7 @@ Filters `email_verified` on a WP user created in WorkOS.
 | `$user_id` | `int` | WP user ID. |
 | `$userdata` | `array` | Data passed to wp_insert_user() for new users; email and names for `sync_existing_user()`. |
 
-Fired from: [`Sync/UserSync.php:722`](../src/WorkOS/Sync/UserSync.php#L722).
+Fired from: [`Sync/UserSync.php:802`](../src/WorkOS/Sync/UserSync.php#L802).
 
 ### `workos_redirect_before`
 
@@ -757,7 +757,7 @@ Filters whether a split account refuses the sign-in.
 | `$workos_user` | `array` | WorkOS user data. |
 | `$source` | `string` | What is signing in or syncing. |
 
-Fired from: [`Sync/UserSync.php:254`](../src/WorkOS/Sync/UserSync.php#L254).
+Fired from: [`Sync/UserSync.php:275`](../src/WorkOS/Sync/UserSync.php#L275).
 
 ### `workos_relink_protection_enabled`
 
@@ -819,7 +819,7 @@ Fires when a brand-new WP user is created via WorkOS authentication.
 | `$user_id` | `int` | WP user ID. |
 | `$workos_user` | `array` | WorkOS user data. |
 
-Fired from: [`Sync/UserSync.php:199`](../src/WorkOS/Sync/UserSync.php#L199).
+Fired from: [`Sync/UserSync.php:220`](../src/WorkOS/Sync/UserSync.php#L220).
 
 ### `workos_user_is_deactivated`
 
@@ -847,7 +847,7 @@ Fires when Re-link Protection refuses to move a WP user to a different WorkOS us
 | `$workos_user` | `array` | WorkOS user data that tried to claim it. |
 | `$source` | `string` | What tried to link (e.g. 'login', 'webhook'). |
 
-Fired from: [`Sync/UserSync.php:518`](../src/WorkOS/Sync/UserSync.php#L518).
+Fired from: [`Sync/UserSync.php:539`](../src/WorkOS/Sync/UserSync.php#L539).
 
 ### `workos_user_linked`
 
@@ -862,7 +862,7 @@ Fires when a WP user is linked to a WorkOS user it wasn't linked to before.
 | `$previous_id` | `string` | WorkOS user ID linked before, or '' for a first link. |
 | `$source` | `string` | What linked (e.g. 'login', 'webhook', 'cli_link'). |
 
-Fired from: [`Sync/UserSync.php:463`](../src/WorkOS/Sync/UserSync.php#L463).
+Fired from: [`Sync/UserSync.php:484`](../src/WorkOS/Sync/UserSync.php#L484).
 
 ### `workos_user_list_column_actions`
 
@@ -890,7 +890,7 @@ Filters the metadata this site writes to the user's WorkOS record.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$workos_id` | `string` | WorkOS user ID. |
 
-Fired from: [`Sync/UserSync.php:1146`](../src/WorkOS/Sync/UserSync.php#L1146).
+Fired from: [`Sync/UserSync.php:1226`](../src/WorkOS/Sync/UserSync.php#L1226).
 
 ### `workos_user_push_failed`
 
@@ -904,7 +904,7 @@ Fires when a WP user couldn't be created in WorkOS.
 | `$error` | `\WP_Error` | Error from WorkOS. |
 | `$existing_id` | `string\|null` | WorkOS user ID that has the email, or null. |
 
-Fired from: [`Sync/UserSync.php:778`](../src/WorkOS/Sync/UserSync.php#L778).
+Fired from: [`Sync/UserSync.php:858`](../src/WorkOS/Sync/UserSync.php#L858).
 
 ### `workos_webhook`
 
