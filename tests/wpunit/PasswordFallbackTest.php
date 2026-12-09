@@ -224,7 +224,7 @@ class PasswordFallbackTest extends WPTestCase {
 		$this->assertSame( $this->linked, apply_filters( 'authenticate', $user, 'fallback_linked', 'x' )->ID );
 	}
 
-	public function test_workos_mode_keeps_a_signed_in_user_and_an_unconfigured_site_working(): void {
+	public function test_off_mode_keeps_a_signed_in_user_and_an_unconfigured_site_working(): void {
 		add_filter( 'workos_mfa_mode', static fn() => 'off' );
 		$user = get_userdata( $this->linked );
 

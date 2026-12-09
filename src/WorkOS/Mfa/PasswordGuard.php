@@ -214,7 +214,8 @@ class PasswordGuard {
 	 * checked: true for every user linked to WorkOS, since WorkOS may ask them
 	 * for a second factor (`off` only turns off the plugin's own step) and a
 	 * WordPress password skips it. Accounts not linked to
-	 * WorkOS have no WorkOS factor to skip.
+	 * WorkOS have no WorkOS factor to skip. Runs with no password (core's
+	 * cookie check) and sites where WorkOS isn't configured aren't refused.
 	 *
 	 * @param int  $user_id     WP user ID.
 	 * @param bool $wp_password Whether the sign-in checked a WordPress password rather than WorkOS.
