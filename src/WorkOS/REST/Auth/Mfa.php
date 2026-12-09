@@ -452,6 +452,8 @@ class Mfa extends BaseEndpoint {
 			/**
 			 * Fires after a user answers the plugin's MFA challenge at sign-in.
 			 *
+			 * @since 1.1.0
+			 *
 			 * @param int $user_id WP user ID.
 			 */
 			do_action( 'workos_mfa_challenge_succeeded', $user_id );
@@ -538,6 +540,8 @@ class Mfa extends BaseEndpoint {
 
 			/**
 			 * Fires after a wrong code at the plugin's MFA challenge.
+			 *
+			 * @since 1.1.0
 			 *
 			 * @param int    $user_id    WP user ID.
 			 * @param string $error_code Error code.

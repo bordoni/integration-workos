@@ -160,6 +160,8 @@ class FactorService {
 		 * Fires when WorkOS has no factors left for a user WordPress had as
 		 * enrolled, and WordPress turns their MFA off to match.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int $user_id WP user ID.
 		 */
 		do_action( 'workos_mfa_removed_in_workos', $user_id );
@@ -243,6 +245,8 @@ class FactorService {
 	public function enroll_totp( string $workos_id, string $label, int $user_id = 0 ) {
 		/**
 		 * Filters the issuer an authenticator app shows for the factor.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param string $issuer  Issuer. Default: the site name.
 		 * @param int    $user_id WP user ID, or 0 when the sign-in hasn't matched one yet.
@@ -332,6 +336,8 @@ class FactorService {
 
 		/**
 		 * Fires after a user confirms a new MFA factor.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int   $user_id WP user ID.
 		 * @param array $factor  `{ id, type }`.
@@ -523,6 +529,8 @@ class FactorService {
 		/**
 		 * Fires after one of a user's MFA factors is removed.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int    $user_id   WP user ID.
 		 * @param string $factor_id Factor ID.
 		 */
@@ -581,6 +589,8 @@ class FactorService {
 		/**
 		 * Fires after every MFA factor of a user is removed.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int $user_id WP user ID.
 		 * @param int $removed Number of factors removed.
 		 */
@@ -618,6 +628,8 @@ class FactorService {
 
 		/**
 		 * Fires after the admin require flag on a user changes.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int  $user_id  WP user ID.
 		 * @param bool $required New value.

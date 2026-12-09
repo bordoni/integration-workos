@@ -423,6 +423,8 @@ class UserSync {
 		 * different WorkOS identity with the same email can't take over the
 		 * account and skip its second factor.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool $protected  Default: the Re-link Protection setting.
 		 * @param int  $wp_user_id WP user ID.
 		 */
@@ -707,6 +709,8 @@ class UserSync {
 		 *
 		 * Return false or an empty array to skip the push.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param array  $update    WorkOS fields to update (`first_name`, `last_name`, `email`).
 		 * @param int    $user_id   WP user ID.
 		 * @param string $workos_id WorkOS user ID.
@@ -776,6 +780,8 @@ class UserSync {
 		 *
 		 * WordPress keeps its change; WorkOS keeps the old value. The error is
 		 * stored in `_workos_sync_error` until the next successful push.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int       $user_id   WP user ID.
 		 * @param string    $workos_id WorkOS user ID.
@@ -914,6 +920,8 @@ class UserSync {
 		 * unverified input (guest checkout, imports) can return false and let
 		 * WorkOS verify the address on first sign-in.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool  $verified Defaults to true.
 		 * @param int   $user_id  WP user ID.
 		 * @param array $userdata Data passed to wp_insert_user() for new users; email
@@ -970,6 +978,8 @@ class UserSync {
 		 * `$existing_id` is set when the email already belongs to a WorkOS user:
 		 * the site can ask the person to sign in with that account, which links
 		 * it (`workos_user_linked` fires then).
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int         $user_id     WP user ID.
 		 * @param \WP_Error   $error       Error from WorkOS.
@@ -1338,6 +1348,8 @@ class UserSync {
 		 * user, keys up to 40 characters, values up to 600, ASCII only) are
 		 * skipped and logged; the rest are still written. Values must be
 		 * strings or integers.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param array  $metadata   Keys this site writes, starting with the plugin's `puid:{site}` key.
 		 * @param int    $wp_user_id WP user ID.

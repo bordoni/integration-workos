@@ -24,25 +24,25 @@ Feature guides with examples: [extending the login UI](extending-the-login-ui.md
 | [`workos_login_profile_saved`](#workos_login_profile_saved) | Fires after a Login Profile is saved. | 1.0.0 |
 | [`workos_logout_redirect_before`](#workos_logout_redirect_before) | Fires just before the role-based logout redirect is applied. | 1.0.0 |
 | [`workos_logout_redirect_skipped`](#workos_logout_redirect_skipped) | Fires when role-based logout redirect is skipped. | 1.0.0 |
-| [`workos_mfa_blocked`](#workos_mfa_blocked) | Fires when a sign-in is refused because its Login Profile can't satisfy the user's MFA (the profile turns MFA off, or doesn't allow TOTP, and the user has or needs a factor). |  |
-| [`workos_mfa_challenge_failed`](#workos_mfa_challenge_failed) | Fires after a wrong code at the plugin's MFA challenge. |  |
-| [`workos_mfa_challenge_succeeded`](#workos_mfa_challenge_succeeded) | Fires after a user answers the plugin's MFA challenge at sign-in. |  |
-| [`workos_mfa_enrolled`](#workos_mfa_enrolled) | Fires after a user confirms a new MFA factor. |  |
-| [`workos_mfa_factor_removed`](#workos_mfa_factor_removed) | Fires after one of a user's MFA factors is removed. |  |
-| [`workos_mfa_removed_in_workos`](#workos_mfa_removed_in_workos) | Fires when WorkOS has no factors left for a user WordPress had as enrolled, and WordPress turns their MFA off to match. |  |
-| [`workos_mfa_required_changed`](#workos_mfa_required_changed) | Fires after the admin require flag on a user changes. |  |
-| [`workos_mfa_reset`](#workos_mfa_reset) | Fires after every MFA factor of a user is removed. |  |
-| [`workos_mfa_step_skipped`](#workos_mfa_step_skipped) | Fires when a sign-in skips the plugin's code step because its method already counts as MFA (a passkey, or a trusted SSO). |  |
+| [`workos_mfa_blocked`](#workos_mfa_blocked) | Fires when a sign-in is refused because its Login Profile can't satisfy the user's MFA (the profile turns MFA off, or doesn't allow TOTP, and the user has or needs a factor). | 1.1.0 |
+| [`workos_mfa_challenge_failed`](#workos_mfa_challenge_failed) | Fires after a wrong code at the plugin's MFA challenge. | 1.1.0 |
+| [`workos_mfa_challenge_succeeded`](#workos_mfa_challenge_succeeded) | Fires after a user answers the plugin's MFA challenge at sign-in. | 1.1.0 |
+| [`workos_mfa_enrolled`](#workos_mfa_enrolled) | Fires after a user confirms a new MFA factor. | 1.1.0 |
+| [`workos_mfa_factor_removed`](#workos_mfa_factor_removed) | Fires after one of a user's MFA factors is removed. | 1.1.0 |
+| [`workos_mfa_removed_in_workos`](#workos_mfa_removed_in_workos) | Fires when WorkOS has no factors left for a user WordPress had as enrolled, and WordPress turns their MFA off to match. | 1.1.0 |
+| [`workos_mfa_required_changed`](#workos_mfa_required_changed) | Fires after the admin require flag on a user changes. | 1.1.0 |
+| [`workos_mfa_reset`](#workos_mfa_reset) | Fires after every MFA factor of a user is removed. | 1.1.0 |
+| [`workos_mfa_step_skipped`](#workos_mfa_step_skipped) | Fires when a sign-in skips the plugin's code step because its method already counts as MFA (a passkey, or a trusted SSO). | 1.1.0 |
 | [`workos_org_membership_changed`](#workos_org_membership_changed) | Fires after a user's local organization membership is added, changed or removed. | 1.0.10 |
-| [`workos_profile_push_failed`](#workos_profile_push_failed) | Fires when a profile push to WorkOS fails. |  |
-| [`workos_rate_limited`](#workos_rate_limited) | Fires when a request is refused by a rate limit. | 1.0.11 |
+| [`workos_profile_push_failed`](#workos_profile_push_failed) | Fires when a profile push to WorkOS fails. | 1.1.0 |
+| [`workos_rate_limited`](#workos_rate_limited) | Fires when a request is refused by a rate limit. | 1.1.0 |
 | [`workos_redirect_before`](#workos_redirect_before) | Fires just before the role-based redirect is applied. | 1.0.0 |
 | [`workos_redirect_skipped`](#workos_redirect_skipped) | Fires when role-based redirect is skipped. | 1.0.0 |
 | [`workos_user_authenticated`](#workos_user_authenticated) | Fires after a user is authenticated via WorkOS. | 1.0.0 |
 | [`workos_user_created`](#workos_user_created) | Fires when a brand-new WP user is created via WorkOS authentication. | 1.0.0 |
 | [`workos_user_link_refused`](#workos_user_link_refused) | Fires when Re-link Protection refuses to move a WP user to a different WorkOS user. | 1.0.10 |
 | [`workos_user_linked`](#workos_user_linked) | Fires when a WP user is linked to a WorkOS user it wasn't linked to before. | 1.0.10 |
-| [`workos_user_push_failed`](#workos_user_push_failed) | Fires when a WP user couldn't be created in WorkOS. |  |
+| [`workos_user_push_failed`](#workos_user_push_failed) | Fires when a WP user couldn't be created in WorkOS. | 1.1.0 |
 | [`workos_webhook`](#workos_webhook) | Fires for all WorkOS webhook events. | 1.0.0 |
 | [`workos_webhook_{$event_type}`](#workos_webhook_event_type) | Fires for each verified WorkOS webhook event the plugin handles, named after the WorkOS event type with its dots kept (`workos_webhook_user.updated`, `workos_webhook_dsync.user.created`, …). | 1.0.0 |
 | [`workos_webhook_user.updated`](#workos_webhook_userupdated) | Re-fires a directory `dsync.user.updated` event as `user.updated`. | 1.0.0 |
@@ -56,7 +56,7 @@ Feature guides with examples: [extending the login UI](extending-the-login-ui.md
 | [`workos_authkit_body_classes`](#workos_authkit_body_classes) | Filters the CSS classes applied to the AuthKit full-page <body>. | 1.0.0 |
 | [`workos_authkit_branding`](#workos_authkit_branding) | Filters the resolved branding for an AuthKit render. | 1.0.0 |
 | [`workos_authkit_profile_data`](#workos_authkit_profile_data) | Filters the profile data sent to the React shell. | 1.0.0 |
-| [`workos_bearer_token_user`](#workos_bearer_token_user) | Filters the WP user a verified Bearer token acts as. |  |
+| [`workos_bearer_token_user`](#workos_bearer_token_user) | Filters the WP user a verified Bearer token acts as. | 1.1.0 |
 | [`workos_bypass_check`](#workos_bypass_check) | Filter whether the current bypass attempt should be allowed. | 1.0.0 |
 | [`workos_bypass_enabled`](#workos_bypass_enabled) | Filter whether login bypass is enabled. | 1.0.0 |
 | [`workos_change_email_can_initiate`](#workos_change_email_can_initiate) | Filter whether the current request can initiate a change for a given target. | 1.0.6 |
@@ -76,41 +76,41 @@ Feature guides with examples: [extending the login UI](extending-the-login-ui.md
 | [`workos_identity_gate_exempt`](#workos_identity_gate_exempt) | Filter whether a signed-in user may skip the linked-identity gate. | 1.0.10 |
 | [`workos_identity_gate_heading`](#workos_identity_gate_heading) | Filter the heading of the "Connect your account" page. | 1.0.10 |
 | [`workos_identity_gate_message`](#workos_identity_gate_message) | Filter the message shown on the "Connect your account" page and returned with REST and AJAX errors. | 1.0.10 |
-| [`workos_is_deliverable_email`](#workos_is_deliverable_email) | Filters whether an email address is deliverable. |  |
+| [`workos_is_deliverable_email`](#workos_is_deliverable_email) | Filters whether an email address is deliverable. | 1.1.0 |
 | [`workos_legacy_profile_slug`](#workos_legacy_profile_slug) | Filters the slug of the Login Profile that uses the legacy email-code registration toggle. | 1.0.6 |
-| [`workos_link_lock_timeout`](#workos_link_lock_timeout) | Seconds to wait for a link of the same WorkOS user in another request. |  |
+| [`workos_link_lock_timeout`](#workos_link_lock_timeout) | Seconds to wait for a link of the same WorkOS user in another request. | 1.1.0 |
 | [`workos_logout_redirect_should_apply`](#workos_logout_redirect_should_apply) | Whether role-based logout redirect should apply at all for this request. | 1.0.0 |
 | [`workos_logout_redirect_url`](#workos_logout_redirect_url) | Final logout redirect URL for a specific user. | 1.0.0 |
 | [`workos_logout_redirect_urls`](#workos_logout_redirect_urls) | The full role→logout redirect URL map from settings. | 1.0.0 |
-| [`workos_mfa_accept_bearer_token`](#workos_mfa_accept_bearer_token) | Filters whether a Bearer token may act for a user who has or needs MFA. |  |
-| [`workos_mfa_allow_password_fallback`](#workos_mfa_allow_password_fallback) | Filters whether a password-only sign-in may skip MFA for a user. |  |
-| [`workos_mfa_block_message`](#workos_mfa_block_message) | Filters the message shown when a sign-in is blocked by MFA policy. |  |
-| [`workos_mfa_can_manage`](#workos_mfa_can_manage) | Filters whether a user may manage their own MFA factors. |  |
-| [`workos_mfa_can_manage_user`](#workos_mfa_can_manage_user) | Filters whether the current user may administer a user's MFA (read the status, reset factors, set the require flag). |  |
-| [`workos_mfa_decision`](#workos_mfa_decision) | Filters what a sign-in needs after the first factor succeeded. |  |
-| [`workos_mfa_mode`](#workos_mfa_mode) | Filters who decides that a sign-in needs a second factor. |  |
-| [`workos_mfa_notify_user`](#workos_mfa_notify_user) | Filters whether to email a user about a change to their MFA. |  |
-| [`workos_mfa_pending_ttl`](#workos_mfa_pending_ttl) | Filters how long a sign-in may wait at the MFA step, in seconds. |  |
-| [`workos_mfa_required_for_user`](#workos_mfa_required_for_user) | Filters whether a user must use MFA. |  |
-| [`workos_mfa_satisfied_by_sign_in`](#workos_mfa_satisfied_by_sign_in) | Filters whether a sign-in method already counts as MFA. |  |
-| [`workos_mfa_totp_issuer`](#workos_mfa_totp_issuer) | Filters the issuer an authenticator app shows for the factor. |  |
-| [`workos_mfa_trust_sso`](#workos_mfa_trust_sso) | Filters whether an SSO sign-in skips the plugin's code step. |  |
-| [`workos_pre_push_profile`](#workos_pre_push_profile) | Filters the fields about to be pushed to WorkOS for a profile change. |  |
-| [`workos_push_user_email_verified`](#workos_push_user_email_verified) | Filters `email_verified` on a WP user created in WorkOS. |  |
-| [`workos_rate_limit_policy`](#workos_rate_limit_policy) | Filters the tiers one rate-limit bucket runs with. | 1.0.11 |
+| [`workos_mfa_accept_bearer_token`](#workos_mfa_accept_bearer_token) | Filters whether a Bearer token may act for a user who has or needs MFA. | 1.1.0 |
+| [`workos_mfa_allow_password_fallback`](#workos_mfa_allow_password_fallback) | Filters whether a password-only sign-in may skip MFA for a user. | 1.1.0 |
+| [`workos_mfa_block_message`](#workos_mfa_block_message) | Filters the message shown when a sign-in is blocked by MFA policy. | 1.1.0 |
+| [`workos_mfa_can_manage`](#workos_mfa_can_manage) | Filters whether a user may manage their own MFA factors. | 1.1.0 |
+| [`workos_mfa_can_manage_user`](#workos_mfa_can_manage_user) | Filters whether the current user may administer a user's MFA (read the status, reset factors, set the require flag). | 1.1.0 |
+| [`workos_mfa_decision`](#workos_mfa_decision) | Filters what a sign-in needs after the first factor succeeded. | 1.1.0 |
+| [`workos_mfa_mode`](#workos_mfa_mode) | Filters who decides that a sign-in needs a second factor. | 1.1.0 |
+| [`workos_mfa_notify_user`](#workos_mfa_notify_user) | Filters whether to email a user about a change to their MFA. | 1.1.0 |
+| [`workos_mfa_pending_ttl`](#workos_mfa_pending_ttl) | Filters how long a sign-in may wait at the MFA step, in seconds. | 1.1.0 |
+| [`workos_mfa_required_for_user`](#workos_mfa_required_for_user) | Filters whether a user must use MFA. | 1.1.0 |
+| [`workos_mfa_satisfied_by_sign_in`](#workos_mfa_satisfied_by_sign_in) | Filters whether a sign-in method already counts as MFA. | 1.1.0 |
+| [`workos_mfa_totp_issuer`](#workos_mfa_totp_issuer) | Filters the issuer an authenticator app shows for the factor. | 1.1.0 |
+| [`workos_mfa_trust_sso`](#workos_mfa_trust_sso) | Filters whether an SSO sign-in skips the plugin's code step. | 1.1.0 |
+| [`workos_pre_push_profile`](#workos_pre_push_profile) | Filters the fields about to be pushed to WorkOS for a profile change. | 1.1.0 |
+| [`workos_push_user_email_verified`](#workos_push_user_email_verified) | Filters `email_verified` on a WP user created in WorkOS. | 1.1.0 |
+| [`workos_rate_limit_policy`](#workos_rate_limit_policy) | Filters the tiers one rate-limit bucket runs with. | 1.1.0 |
 | [`workos_redirect_first_login_only`](#workos_redirect_first_login_only) | Override the per-entry "first login only" setting programmatically. | 1.0.0 |
 | [`workos_redirect_is_explicit`](#workos_redirect_is_explicit) | Whether the current redirect_to is considered "explicit" (user-initiated). | 1.0.0 |
 | [`workos_redirect_should_apply`](#workos_redirect_should_apply) | Whether role-based redirect should apply at all for this request. | 1.0.0 |
 | [`workos_redirect_url`](#workos_redirect_url) | Final redirect URL for a specific user. | 1.0.0 |
 | [`workos_redirect_urls`](#workos_redirect_urls) | The full role→redirect entry map from settings. | 1.0.0 |
 | [`workos_refuse_split_account`](#workos_refuse_split_account) | Filters whether a split account refuses the sign-in. | 1.0.12 |
-| [`workos_relink_protected`](#workos_relink_protected) | Filters whether Re-link Protection applies to a WP user. |  |
+| [`workos_relink_protected`](#workos_relink_protected) | Filters whether Re-link Protection applies to a WP user. | 1.1.0 |
 | [`workos_relink_protection_enabled`](#workos_relink_protection_enabled) | Filter whether Re-link Protection is on. | 1.0.10 |
 | [`workos_require_linked_identity`](#workos_require_linked_identity) | Filter whether signed-in users must have a linked WorkOS identity. | 1.0.10 |
 | [`workos_role_sync_check_batch_size`](#workos_role_sync_check_batch_size) | Filters how many members the role sync check reads per query. | 1.0.10 |
 | [`workos_user_is_deactivated`](#workos_user_is_deactivated) | Filter whether a WP user counts as deactivated, and so can't sign in. | 1.0.10 |
 | [`workos_user_list_column_actions`](#workos_user_list_column_actions) | Filters the row-action links rendered under the WorkOS column on `wp-admin/users.php` for a linked user. | 1.0.5 |
-| [`workos_user_metadata`](#workos_user_metadata) | Filters the metadata this site writes to the user's WorkOS record. |  |
+| [`workos_user_metadata`](#workos_user_metadata) | Filters the metadata this site writes to the user's WorkOS record. | 1.1.0 |
 | [`workos_webhook_seen_ttl`](#workos_webhook_seen_ttl) | Filters how long a handled webhook event ID is remembered. | 1.0.10 |
 
 ## WordPress core hooks the plugin fires
@@ -204,7 +204,7 @@ Fired from: [`Auth/AuthKit/Renderer.php:161`](../src/WorkOS/Auth/AuthKit/Rendere
 
 ### `workos_bearer_token_user`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters the WP user a verified Bearer token acts as.
 
@@ -213,7 +213,7 @@ Filters the WP user a verified Bearer token acts as.
 | `$wp_user_id` | `int` | WP user ID, or 0 when the token maps to none. |
 | `$payload` | `array` | Verified JWT claims. |
 
-Fired from: [`REST/TokenAuth.php:93`](../src/WorkOS/REST/TokenAuth.php#L93).
+Fired from: [`REST/TokenAuth.php:95`](../src/WorkOS/REST/TokenAuth.php#L95).
 
 ### `workos_bypass_activated`
 
@@ -536,7 +536,7 @@ Fired from: [`Auth/IdentityGate.php:319`](../src/WorkOS/Auth/IdentityGate.php#L3
 
 ### `workos_is_deliverable_email`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether an email address is deliverable.
 
@@ -545,7 +545,7 @@ Filters whether an email address is deliverable.
 | `$deliverable` | `bool` | Whether mail to the address can be delivered. |
 | `$email` | `string` | Email address. |
 
-Fired from: [`src/includes/functions-helpers.php:81`](../src/includes/functions-helpers.php#L81).
+Fired from: [`src/includes/functions-helpers.php:83`](../src/includes/functions-helpers.php#L83).
 
 ### `workos_legacy_profile_slug`
 
@@ -561,7 +561,7 @@ Fired from: [`REST/Auth/MagicCode.php:248`](../src/WorkOS/REST/Auth/MagicCode.ph
 
 ### `workos_link_lock_timeout`
 
-Filter.
+Filter, since 1.1.0.
 
 Seconds to wait for a link of the same WorkOS user in another request.
 
@@ -570,7 +570,7 @@ Seconds to wait for a link of the same WorkOS user in another request.
 | `$timeout` | `int` | Seconds. Default 5. |
 | `$workos_id` | `string` | WorkOS user ID. |
 
-Fired from: [`Sync/LinkLock.php:89`](../src/WorkOS/Sync/LinkLock.php#L89).
+Fired from: [`Sync/LinkLock.php:91`](../src/WorkOS/Sync/LinkLock.php#L91).
 
 ### `workos_login_denied`
 
@@ -678,7 +678,7 @@ Fired from: [`Auth/LogoutRedirect.php:155`](../src/WorkOS/Auth/LogoutRedirect.ph
 
 ### `workos_mfa_accept_bearer_token`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether a Bearer token may act for a user who has or needs MFA.
 
@@ -688,11 +688,11 @@ Filters whether a Bearer token may act for a user who has or needs MFA.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$payload` | `array` | Verified JWT claims. |
 
-Fired from: [`Mfa/VerifiedSessions.php:120`](../src/WorkOS/Mfa/VerifiedSessions.php#L120).
+Fired from: [`Mfa/VerifiedSessions.php:122`](../src/WorkOS/Mfa/VerifiedSessions.php#L122).
 
 ### `workos_mfa_allow_password_fallback`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether a password-only sign-in may skip MFA for a user.
 
@@ -701,11 +701,11 @@ Filters whether a password-only sign-in may skip MFA for a user.
 | `$allow` | `bool` | Default false. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/PasswordGuard.php:191`](../src/WorkOS/Mfa/PasswordGuard.php#L191).
+Fired from: [`Mfa/PasswordGuard.php:193`](../src/WorkOS/Mfa/PasswordGuard.php#L193).
 
 ### `workos_mfa_block_message`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters the message shown when a sign-in is blocked by MFA policy.
 
@@ -715,11 +715,11 @@ Filters the message shown when a sign-in is blocked by MFA policy.
 | `$user_id` | `int` | WP user ID. |
 | `$profile` | `Profile` | Login Profile. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:377`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L377).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:381`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L381).
 
 ### `workos_mfa_blocked`
 
-Action.
+Action, since 1.1.0.
 
 Fires when a sign-in is refused because its Login Profile can't satisfy the user's MFA (the profile turns MFA off, or doesn't allow TOTP, and the user has or needs a factor).
 
@@ -728,11 +728,11 @@ Fires when a sign-in is refused because its Login Profile can't satisfy the user
 | `$user_id` | `int` | WP user ID. |
 | `$profile` | `Profile` | Login Profile. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:368`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L368).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:370`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L370).
 
 ### `workos_mfa_can_manage`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether a user may manage their own MFA factors.
 
@@ -741,11 +741,11 @@ Filters whether a user may manage their own MFA factors.
 | `$can` | `bool` | Default: true for the account owner. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/RestApi.php:251`](../src/WorkOS/Mfa/RestApi.php#L251), [`Mfa/Shortcode.php:49`](../src/WorkOS/Mfa/Shortcode.php#L49), [`Mfa/UserProfilePanel.php:42`](../src/WorkOS/Mfa/UserProfilePanel.php#L42), [`REST/Auth/Mfa.php:138`](../src/WorkOS/REST/Auth/Mfa.php#L138).
+Fired from: [`Mfa/RestApi.php:253`](../src/WorkOS/Mfa/RestApi.php#L253), [`Mfa/Shortcode.php:49`](../src/WorkOS/Mfa/Shortcode.php#L49), [`Mfa/UserProfilePanel.php:42`](../src/WorkOS/Mfa/UserProfilePanel.php#L42), [`REST/Auth/Mfa.php:138`](../src/WorkOS/REST/Auth/Mfa.php#L138).
 
 ### `workos_mfa_can_manage_user`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether the current user may administer a user's MFA (read the status, reset factors, set the require flag).
 
@@ -754,11 +754,11 @@ Filters whether the current user may administer a user's MFA (read the status, r
 | `$can` | `bool` | Default: `edit_user` on the target, and not yourself. |
 | `$user_id` | `int` | Target WP user ID. |
 
-Fired from: [`Mfa/RestApi.php:278`](../src/WorkOS/Mfa/RestApi.php#L278).
+Fired from: [`Mfa/RestApi.php:282`](../src/WorkOS/Mfa/RestApi.php#L282).
 
 ### `workos_mfa_challenge_failed`
 
-Action.
+Action, since 1.1.0.
 
 Fires after a wrong code at the plugin's MFA challenge.
 
@@ -767,11 +767,11 @@ Fires after a wrong code at the plugin's MFA challenge.
 | `$user_id` | `int` | WP user ID. |
 | `$error_code` | `string` | Error code. |
 
-Fired from: [`REST/Auth/Mfa.php:545`](../src/WorkOS/REST/Auth/Mfa.php#L545).
+Fired from: [`REST/Auth/Mfa.php:549`](../src/WorkOS/REST/Auth/Mfa.php#L549).
 
 ### `workos_mfa_challenge_succeeded`
 
-Action.
+Action, since 1.1.0.
 
 Fires after a user answers the plugin's MFA challenge at sign-in.
 
@@ -779,11 +779,11 @@ Fires after a user answers the plugin's MFA challenge at sign-in.
 |---|---|---|
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`REST/Auth/Mfa.php:457`](../src/WorkOS/REST/Auth/Mfa.php#L457).
+Fired from: [`REST/Auth/Mfa.php:459`](../src/WorkOS/REST/Auth/Mfa.php#L459).
 
 ### `workos_mfa_decision`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters what a sign-in needs after the first factor succeeded.
 
@@ -794,11 +794,11 @@ Filters what a sign-in needs after the first factor succeeded.
 | `$profile` | `Profile` | Login Profile the sign-in came through. |
 | `$context` | `array` | `{ mode, enrolled, required }`. |
 
-Fired from: [`Mfa/Policy.php:109`](../src/WorkOS/Mfa/Policy.php#L109).
+Fired from: [`Mfa/Policy.php:111`](../src/WorkOS/Mfa/Policy.php#L111).
 
 ### `workos_mfa_enrolled`
 
-Action.
+Action, since 1.1.0.
 
 Fires after a user confirms a new MFA factor.
 
@@ -807,11 +807,11 @@ Fires after a user confirms a new MFA factor.
 | `$user_id` | `int` | WP user ID. |
 | `$factor` | `array` | `{ id, type }`. |
 
-Fired from: [`Mfa/FactorService.php:339`](../src/WorkOS/Mfa/FactorService.php#L339).
+Fired from: [`Mfa/FactorService.php:345`](../src/WorkOS/Mfa/FactorService.php#L345).
 
 ### `workos_mfa_factor_removed`
 
-Action.
+Action, since 1.1.0.
 
 Fires after one of a user's MFA factors is removed.
 
@@ -820,11 +820,11 @@ Fires after one of a user's MFA factors is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$factor_id` | `string` | Factor ID. |
 
-Fired from: [`Mfa/FactorService.php:529`](../src/WorkOS/Mfa/FactorService.php#L529).
+Fired from: [`Mfa/FactorService.php:537`](../src/WorkOS/Mfa/FactorService.php#L537).
 
 ### `workos_mfa_mode`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters who decides that a sign-in needs a second factor.
 
@@ -832,11 +832,11 @@ Filters who decides that a sign-in needs a second factor.
 |---|---|---|
 | `$mode` | `string` | Active mode. |
 
-Fired from: [`Mfa/Settings.php:83`](../src/WorkOS/Mfa/Settings.php#L83).
+Fired from: [`Mfa/Settings.php:85`](../src/WorkOS/Mfa/Settings.php#L85).
 
 ### `workos_mfa_notify_user`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether to email a user about a change to their MFA.
 
@@ -846,11 +846,11 @@ Filters whether to email a user about a change to their MFA.
 | `$user_id` | `int` | WP user ID. |
 | `$event` | `string` | `enrolled`, `removed`, `reset` or `removed_in_workos`. |
 
-Fired from: [`Mfa/AccountChanges.php:164`](../src/WorkOS/Mfa/AccountChanges.php#L164).
+Fired from: [`Mfa/AccountChanges.php:166`](../src/WorkOS/Mfa/AccountChanges.php#L166).
 
 ### `workos_mfa_pending_ttl`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters how long a sign-in may wait at the MFA step, in seconds.
 
@@ -858,11 +858,11 @@ Filters how long a sign-in may wait at the MFA step, in seconds.
 |---|---|---|
 | `$ttl` | `int` | Lifetime. Default 10 minutes. |
 
-Fired from: [`Mfa/PendingLogin.php:240`](../src/WorkOS/Mfa/PendingLogin.php#L240).
+Fired from: [`Mfa/PendingLogin.php:242`](../src/WorkOS/Mfa/PendingLogin.php#L242).
 
 ### `workos_mfa_removed_in_workos`
 
-Action.
+Action, since 1.1.0.
 
 Fires when WorkOS has no factors left for a user WordPress had as enrolled, and WordPress turns their MFA off to match.
 
@@ -870,11 +870,11 @@ Fires when WorkOS has no factors left for a user WordPress had as enrolled, and 
 |---|---|---|
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/FactorService.php:165`](../src/WorkOS/Mfa/FactorService.php#L165).
+Fired from: [`Mfa/FactorService.php:167`](../src/WorkOS/Mfa/FactorService.php#L167).
 
 ### `workos_mfa_required_changed`
 
-Action.
+Action, since 1.1.0.
 
 Fires after the admin require flag on a user changes.
 
@@ -883,11 +883,11 @@ Fires after the admin require flag on a user changes.
 | `$user_id` | `int` | WP user ID. |
 | `$required` | `bool` | New value. |
 
-Fired from: [`Mfa/FactorService.php:625`](../src/WorkOS/Mfa/FactorService.php#L625).
+Fired from: [`Mfa/FactorService.php:637`](../src/WorkOS/Mfa/FactorService.php#L637).
 
 ### `workos_mfa_required_for_user`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether a user must use MFA.
 
@@ -897,11 +897,11 @@ Filters whether a user must use MFA.
 | `$user_id` | `int` | WP user ID. |
 | `$profile` | `Profile\|null` | Login Profile, when known. |
 
-Fired from: [`Mfa/Policy.php:155`](../src/WorkOS/Mfa/Policy.php#L155).
+Fired from: [`Mfa/Policy.php:159`](../src/WorkOS/Mfa/Policy.php#L159).
 
 ### `workos_mfa_reset`
 
-Action.
+Action, since 1.1.0.
 
 Fires after every MFA factor of a user is removed.
 
@@ -910,11 +910,11 @@ Fires after every MFA factor of a user is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$removed` | `int` | Number of factors removed. |
 
-Fired from: [`Mfa/FactorService.php:587`](../src/WorkOS/Mfa/FactorService.php#L587).
+Fired from: [`Mfa/FactorService.php:597`](../src/WorkOS/Mfa/FactorService.php#L597).
 
 ### `workos_mfa_satisfied_by_sign_in`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether a sign-in method already counts as MFA.
 
@@ -925,11 +925,11 @@ Filters whether a sign-in method already counts as MFA.
 | `$workos_response` | `array` | WorkOS authenticate response. |
 | `$profile` | `Profile` | Login Profile. |
 
-Fired from: [`Mfa/Policy.php:199`](../src/WorkOS/Mfa/Policy.php#L199).
+Fired from: [`Mfa/Policy.php:205`](../src/WorkOS/Mfa/Policy.php#L205).
 
 ### `workos_mfa_step_skipped`
 
-Action.
+Action, since 1.1.0.
 
 Fires when a sign-in skips the plugin's code step because its method already counts as MFA (a passkey, or a trusted SSO).
 
@@ -939,11 +939,11 @@ Fires when a sign-in skips the plugin's code step because its method already cou
 | `$method` | `string` | WorkOS `authentication_method`. |
 | `$profile` | `Profile` | Login Profile. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:447`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L447).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:453`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L453).
 
 ### `workos_mfa_totp_issuer`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters the issuer an authenticator app shows for the factor.
 
@@ -952,11 +952,11 @@ Filters the issuer an authenticator app shows for the factor.
 | `$issuer` | `string` | Issuer. Default: the site name. |
 | `$user_id` | `int` | WP user ID, or 0 when the sign-in hasn't matched one yet. |
 
-Fired from: [`Mfa/FactorService.php:250`](../src/WorkOS/Mfa/FactorService.php#L250).
+Fired from: [`Mfa/FactorService.php:254`](../src/WorkOS/Mfa/FactorService.php#L254).
 
 ### `workos_mfa_trust_sso`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether an SSO sign-in skips the plugin's code step.
 
@@ -964,7 +964,7 @@ Filters whether an SSO sign-in skips the plugin's code step.
 |---|---|---|
 | `$trust` | `bool` | Whether to trust the identity provider's MFA. |
 
-Fired from: [`Mfa/Settings.php:115`](../src/WorkOS/Mfa/Settings.php#L115).
+Fired from: [`Mfa/Settings.php:119`](../src/WorkOS/Mfa/Settings.php#L119).
 
 ### `workos_org_membership_changed`
 
@@ -980,7 +980,7 @@ Fired from: [`Organization/Manager.php:411`](../src/WorkOS/Organization/Manager.
 
 ### `workos_pre_push_profile`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters the fields about to be pushed to WorkOS for a profile change.
 
@@ -990,11 +990,11 @@ Filters the fields about to be pushed to WorkOS for a profile change.
 | `$user_id` | `int` | WP user ID. |
 | `$workos_id` | `string` | WorkOS user ID. |
 
-Fired from: [`Sync/UserSync.php:714`](../src/WorkOS/Sync/UserSync.php#L714).
+Fired from: [`Sync/UserSync.php:718`](../src/WorkOS/Sync/UserSync.php#L718).
 
 ### `workos_profile_push_failed`
 
-Action.
+Action, since 1.1.0.
 
 Fires when a profile push to WorkOS fails.
 
@@ -1005,11 +1005,11 @@ Fires when a profile push to WorkOS fails.
 | `$update` | `array` | Fields that were sent (`first_name`, `last_name`, `email`). |
 | `$error` | `\WP_Error` | Error from the API client. |
 
-Fired from: [`Sync/UserSync.php:785`](../src/WorkOS/Sync/UserSync.php#L785).
+Fired from: [`Sync/UserSync.php:791`](../src/WorkOS/Sync/UserSync.php#L791).
 
 ### `workos_push_user_email_verified`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters `email_verified` on a WP user created in WorkOS.
 
@@ -1019,11 +1019,11 @@ Filters `email_verified` on a WP user created in WorkOS.
 | `$user_id` | `int` | WP user ID. |
 | `$userdata` | `array` | Data passed to wp_insert_user() for new users; email and names for `sync_existing_user()`. |
 
-Fired from: [`Sync/UserSync.php:922`](../src/WorkOS/Sync/UserSync.php#L922).
+Fired from: [`Sync/UserSync.php:930`](../src/WorkOS/Sync/UserSync.php#L930).
 
 ### `workos_rate_limit_policy`
 
-Filter, since 1.0.11.
+Filter, since 1.1.0.
 
 Filters the tiers one rate-limit bucket runs with.
 
@@ -1035,7 +1035,7 @@ Fired from: [`RateLimit/TieredRateLimiter.php:188`](../src/WorkOS/RateLimit/Tier
 
 ### `workos_rate_limited`
 
-Action, since 1.0.11.
+Action, since 1.1.0.
 
 Fires when a request is refused by a rate limit.
 
@@ -1161,7 +1161,7 @@ Fired from: [`Sync/UserSync.php:294`](../src/WorkOS/Sync/UserSync.php#L294).
 
 ### `workos_relink_protected`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters whether Re-link Protection applies to a WP user.
 
@@ -1170,7 +1170,7 @@ Filters whether Re-link Protection applies to a WP user.
 | `$protected` | `bool` | Default: the Re-link Protection setting. |
 | `$wp_user_id` | `int` | WP user ID. |
 
-Fired from: [`Sync/UserSync.php:429`](../src/WorkOS/Sync/UserSync.php#L429).
+Fired from: [`Sync/UserSync.php:431`](../src/WorkOS/Sync/UserSync.php#L431).
 
 ### `workos_relink_protection_enabled`
 
@@ -1260,7 +1260,7 @@ Fires when Re-link Protection refuses to move a WP user to a different WorkOS us
 | `$workos_user` | `array` | WorkOS user data that tried to claim it. |
 | `$source` | `string` | What tried to link (e.g. 'login', 'webhook'). |
 
-Fired from: [`Sync/UserSync.php:568`](../src/WorkOS/Sync/UserSync.php#L568).
+Fired from: [`Sync/UserSync.php:570`](../src/WorkOS/Sync/UserSync.php#L570).
 
 ### `workos_user_linked`
 
@@ -1275,7 +1275,7 @@ Fires when a WP user is linked to a WorkOS user it wasn't linked to before.
 | `$previous_id` | `string` | WorkOS user ID linked before, or '' for a first link. |
 | `$source` | `string` | What linked (e.g. 'login', 'webhook', 'cli_link'). |
 
-Fired from: [`Sync/UserSync.php:513`](../src/WorkOS/Sync/UserSync.php#L513).
+Fired from: [`Sync/UserSync.php:515`](../src/WorkOS/Sync/UserSync.php#L515).
 
 ### `workos_user_list_column_actions`
 
@@ -1293,7 +1293,7 @@ Fired from: [`Admin/UserList.php:182`](../src/WorkOS/Admin/UserList.php#L182).
 
 ### `workos_user_metadata`
 
-Filter.
+Filter, since 1.1.0.
 
 Filters the metadata this site writes to the user's WorkOS record.
 
@@ -1303,11 +1303,11 @@ Filters the metadata this site writes to the user's WorkOS record.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$workos_id` | `string` | WorkOS user ID. |
 
-Fired from: [`Sync/UserSync.php:1346`](../src/WorkOS/Sync/UserSync.php#L1346).
+Fired from: [`Sync/UserSync.php:1358`](../src/WorkOS/Sync/UserSync.php#L1358).
 
 ### `workos_user_push_failed`
 
-Action.
+Action, since 1.1.0.
 
 Fires when a WP user couldn't be created in WorkOS.
 
@@ -1317,7 +1317,7 @@ Fires when a WP user couldn't be created in WorkOS.
 | `$error` | `\WP_Error` | Error from WorkOS. |
 | `$existing_id` | `string\|null` | WorkOS user ID that has the email, or null. |
 
-Fired from: [`Sync/UserSync.php:978`](../src/WorkOS/Sync/UserSync.php#L978).
+Fired from: [`Sync/UserSync.php:988`](../src/WorkOS/Sync/UserSync.php#L988).
 
 ### `workos_webhook`
 

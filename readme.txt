@@ -5,7 +5,7 @@ Tags: sso, identity, workos, authentication, directory-sync
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.13
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -175,6 +175,24 @@ WorkOS is provided by WorkOS, Inc.
 
 == Changelog ==
 
+= 1.1.0 - 2026-12-08 =
+
+* New: Two-step verification (MFA) decided by the plugin. WorkOS → Settings → Authentication sets the mode per environment (`plugin`, the default; `workos` when WorkOS's own MFA is set to Required; or `off`) and the roles that must use MFA. Users with an authenticator app answer a code at sign-in, and users who must use MFA and have none set one up on the spot. See `docs/mfa.md`. (#86, #88)
+* New: A "Two-step verification" section on the profile screen and a `[workos:mfa]` shortcode let users turn MFA on and remove an authenticator app. (#89)
+* New: Admins can require MFA for a user, reset a lost authenticator, check MFA on WorkOS → Diagnostics, and use `wp workos mfa status|require|unrequire|reset`. (#90)
+* New: Passkey sign-ins count as MFA and skip the code step; so do SSO sign-ins unless "SSO and Two-Step Verification" is turned off. A Login Profile with the Passkey method shows a "Sign in with a passkey" button. (#92)
+* New: Plugin capabilities (`workos_view_users`, `workos_send_password_reset`, `workos_change_email`, `workos_verify_email`) let a support role send password resets or change emails without full user editing. Default roles keep the access they had. (#77, #80)
+* New: Look up and clear a customer's sign-in lockouts on WorkOS → Users or with `wp workos ratelimit check|clear <email>`. (#79)
+* New: Mark a customer's WorkOS email verified from WorkOS → Users or the user-edit screen when their sign-in code doesn't arrive. (#80)
+* New: For developers, helpers `workos_get_valid_access_token()`, `workos_send_password_reset()` and `workos_get_logout_url()`; the `workos_user_metadata` filter and `workos_sync_user_metadata()` to keep a site's own IDs on the WorkOS user; filterable rate-limit policies and a `rate_limited` Activity Log entry. (#73, #74, #76)
+* Security: Several ways around the second factor are closed: password-only sign-ins (`?fallback=1`, `wp_signon()`, headless, the login button) refuse users with MFA, Bearer tokens from other apps no longer act for them, wrong codes are capped per account, and factors added or removed in WorkOS are followed. (#85, #88, #91)
+* Fix: MFA challenges from WorkOS reach the sign-in form, and the MFA challenge, verify and factor-delete calls use endpoints WorkOS has. (#85)
+* Fix: First and last name edits made in WordPress now reach WorkOS. (#75)
+* Fix: A profile push WorkOS refuses is shown on the user-edit screen and logged instead of being recorded as synced. (#78)
+* Fix: A new user whose email already belongs to a WorkOS user is recorded as a pending match, and `workos_user_push_failed` fires. (#71)
+* Fix: Two requests at the same moment can no longer link one WorkOS user to two accounts. (#72)
+* Fix: Placeholder emails (`.test`, `.invalid`, `example.com` and the like) are no longer pushed to WorkOS, and no WordPress user is created from one. (#81)
+
 = 1.0.13 - 2026-11-22 =
 
 * Fix: The full-page sign-in (the wp-login.php takeover and `/workos/login/{profile}`) declared an invalid page language, so screen readers couldn't tell which language it was in. It now declares a valid `lang`, and attributes added through the `language_attributes` filter reach the page intact. (#96)
@@ -318,6 +336,9 @@ Base platform:
 * WP-CLI commands for status, user management, organization management, and bulk sync.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds two-step verification (MFA). It starts in `plugin` mode with no roles required, so only users who already have an authenticator app in WorkOS are asked for a code; set roles under WorkOS → Settings → Authentication. If WorkOS's own MFA is set to Required, choose the `workos` mode. Password-only sign-ins (`?fallback=1`, `wp_signon()`, headless, the login button) refuse users with MFA, and so does a Login Profile that turns MFA off. SSO sign-ins count as MFA unless you turn "SSO and Two-Step Verification" off. Passkeys need Passkeys and progressive enrollment turned on in WorkOS. No database change. WordPress users are no longer created from placeholder emails (`.test`, `example.com` and the like).
 
 = 1.0.13 =
 Fixes the page language on the full-page sign-in for screen readers. No settings or behavior change otherwise.

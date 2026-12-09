@@ -101,6 +101,8 @@ class Policy {
 		 * Runs in `plugin` mode only. Return `none`, `challenge`, `enroll`
 		 * or `block`; anything else is ignored.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param string  $decision Decision from the policy table.
 		 * @param int     $user_id  WP user ID.
 		 * @param Profile $profile  Login Profile the sign-in came through.
@@ -148,6 +150,8 @@ class Policy {
 		/**
 		 * Filters whether a user must use MFA.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool         $required Whether the user must use MFA.
 		 * @param int          $user_id  WP user ID.
 		 * @param Profile|null $profile  Login Profile, when known.
@@ -190,6 +194,8 @@ class Policy {
 
 		/**
 		 * Filters whether a sign-in method already counts as MFA.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param bool    $satisfied       Whether the plugin's code step is skipped.
 		 * @param string  $method          WorkOS `authentication_method` (`Password`, `Passkey`, `SSO`, `MagicAuth`, `GoogleOAuth`, …).

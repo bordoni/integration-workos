@@ -113,6 +113,8 @@ class VerifiedSessions {
 		 * By default only tokens from sessions that signed in through this
 		 * site (and so passed its MFA step) are accepted.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool  $passed     Whether the token's session signed in here.
 		 * @param int   $wp_user_id WP user ID.
 		 * @param array $payload    Verified JWT claims.

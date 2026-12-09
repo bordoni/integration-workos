@@ -185,6 +185,8 @@ class PasswordGuard {
 		 * Return true to let `wp-login.php`, `wp_signon()`, headless mode
 		 * and the login button sign this user in without a code.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool $allow   Default false.
 		 * @param int  $user_id WP user ID.
 		 */

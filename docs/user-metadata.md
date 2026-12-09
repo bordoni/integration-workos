@@ -67,4 +67,4 @@ A key skipped for the 10-key limit isn't retried on sign-in while your keys stay
 
 ## Existing users
 
-Keys reach a user on their next link, sign-in or profile save, or when `workos_sync_user_metadata()` runs for them. A bulk backfill command for existing users is planned for 1.1.0.
+Keys reach a user on their next link, sign-in or profile save, or when `workos_sync_user_metadata()` runs for them. A bulk backfill command for existing users is planned ([#70](https://github.com/bordoni/integration-workos/issues/70)).

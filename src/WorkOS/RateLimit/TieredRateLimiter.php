@@ -180,7 +180,7 @@ class TieredRateLimiter {
 		 * array to turn it off. See docs/rate-limiting.md for the bucket
 		 * names and their defaults.
 		 *
-		 * @since 1.0.11
+		 * @since 1.1.0
 		 *
 		 * @param array<int, array{0:int,1:int}> $policy Default tiers.
 		 * @param string                         $bucket Bucket name, e.g. `password_email`.
@@ -225,7 +225,7 @@ class TieredRateLimiter {
 		 * Once per refused attempt: the first exhausted tier stops the
 		 * check. The subject is never passed raw.
 		 *
-		 * @since 1.0.11
+		 * @since 1.1.0
 		 *
 		 * @param string $bucket       Bucket that refused, e.g. `otp_send_recipient`.
 		 * @param string $subject_hash Keyed hash of the email, IP or ID; see TieredRateLimiter::hash_subject().
