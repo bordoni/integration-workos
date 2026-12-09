@@ -55,7 +55,7 @@ Feature guides with examples: [extending the login UI](extending-the-login-ui.md
 | [`workos_authkit_body_classes`](#workos_authkit_body_classes) | Filters the CSS classes applied to the AuthKit full-page <body>. | 1.0.0 |
 | [`workos_authkit_branding`](#workos_authkit_branding) | Filters the resolved branding for an AuthKit render. | 1.0.0 |
 | [`workos_authkit_profile_data`](#workos_authkit_profile_data) | Filters the profile data sent to the React shell. | 1.0.0 |
-| [`workos_bearer_token_user`](#workos_bearer_token_user) |  |  |
+| [`workos_bearer_token_user`](#workos_bearer_token_user) | Filters the WP user a verified Bearer token acts as. |  |
 | [`workos_bypass_check`](#workos_bypass_check) | Filter whether the current bypass attempt should be allowed. | 1.0.0 |
 | [`workos_bypass_enabled`](#workos_bypass_enabled) | Filter whether login bypass is enabled. | 1.0.0 |
 | [`workos_change_email_can_initiate`](#workos_change_email_can_initiate) | Filter whether the current request can initiate a change for a given target. | 1.0.6 |
@@ -203,9 +203,14 @@ Fired from: [`Auth/AuthKit/Renderer.php:161`](../src/WorkOS/Auth/AuthKit/Rendere
 
 Filter.
 
-Arguments: `$mapped`, `$payload`.
+Filters the WP user a verified Bearer token acts as.
 
-Fired from: [`REST/TokenAuth.php:92`](../src/WorkOS/REST/TokenAuth.php#L92).
+| Argument | Type | Description |
+|---|---|---|
+| `$wp_user_id` | `int` | WP user ID, or 0 when the token maps to none. |
+| `$payload` | `array` | Verified JWT claims. |
+
+Fired from: [`REST/TokenAuth.php:93`](../src/WorkOS/REST/TokenAuth.php#L93).
 
 ### `workos_bypass_activated`
 
