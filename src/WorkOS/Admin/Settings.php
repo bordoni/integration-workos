@@ -104,15 +104,28 @@ class Settings {
 			return;
 		}
 
+		$constant = Config::bool_constant( 'allow_password_fallback' );
+		$howto    = '' !== $constant
+			? sprintf(
+				/* translators: %s: PHP constant name. */
+				__( 'It is set by %s in wp-config.php; set that to false to turn it off.', 'integration-workos' ),
+				'<code>' . esc_html( $constant ) . '</code>'
+			)
+			: sprintf(
+				/* translators: %s: PHP constant definition. */
+				__( 'Turn it off unless you need it, or lock it off with %s in wp-config.php.', 'integration-workos' ),
+				'<code>' . esc_html( "define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );" ) . '</code>'
+			);
+
 		printf(
 			'<div class="notice notice-warning workos-password-fallback-notice"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
 			esc_html__( 'WorkOS password fallback is on.', 'integration-workos' ),
 			wp_kses(
 				sprintf(
-					/* translators: 1: login URL query, 2: PHP constant definition. */
-					__( 'Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. Turn it off unless you need it, or lock it off with %2$s in wp-config.php.', 'integration-workos' ),
+					/* translators: 1: login URL query, 2: how to turn it off. */
+					__( 'Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. %2$s', 'integration-workos' ),
 					'<code>wp-login.php?fallback=1</code>',
-					'<code>' . esc_html( "define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );" ) . '</code>'
+					$howto
 				),
 				[ 'code' => [] ]
 			),

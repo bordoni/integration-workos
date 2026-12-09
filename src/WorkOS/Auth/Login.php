@@ -186,10 +186,15 @@ class Login {
 		// look like a login to `workos_user_authenticated` listeners.
 		// PasswordGuard would refuse at priority 100 anyway; refusing now
 		// keeps the tokens and the hook out of it.
-		if ( \WorkOS\App::container()->get( PasswordGuard::class )->must_use_mfa( (int) $wp_user->ID ) ) {
+		$guard = \WorkOS\App::container()->get( PasswordGuard::class );
+		if ( $guard->must_use_mfa( (int) $wp_user->ID ) ) {
 			$this->refusal = MfaStep::unsupported_error();
 			return $this->refusal;
 		}
+
+		// WorkOS checked this password and ran its own MFA, so the guard's
+		// `workos`-mode refusal of WordPress passwords doesn't apply.
+		$guard->note_workos_auth( (int) $wp_user->ID );
 
 		// Store tokens.
 		self::store_tokens( $wp_user->ID, $result );

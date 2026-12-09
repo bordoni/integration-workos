@@ -32,8 +32,10 @@ defined( 'ABSPATH' ) || exit;
  * sign-ins in one request.
  *
  * In `workos` mode WorkOS asks for the code, but a WordPress password
- * never reaches WorkOS, so every user linked to WorkOS is refused: the
- * plugin can't tell which of them WorkOS would challenge.
+ * never reaches WorkOS, so a WordPress-password sign-in is refused for
+ * every user linked to WorkOS: the plugin can't tell which of them WorkOS
+ * would challenge. A sign-in WorkOS itself accepted (headless mode, the
+ * login button) already went through WorkOS's MFA and isn't refused.
  */
 class PasswordGuard {
 
@@ -64,6 +66,13 @@ class PasswordGuard {
 	 * @var int
 	 */
 	private int $app_password_user = 0;
+
+	/**
+	 * User WorkOS authenticated in the current sign-in (headless mode).
+	 *
+	 * @var int
+	 */
+	private int $workos_user = 0;
 
 	/**
 	 * Constructor.
@@ -124,6 +133,7 @@ class PasswordGuard {
 	 */
 	public function reset( $user ) {
 		$this->app_password_user = 0;
+		$this->workos_user       = 0;
 
 		return $user;
 	}
@@ -140,6 +150,22 @@ class PasswordGuard {
 	}
 
 	/**
+	 * Note that WorkOS authenticated this user in the current sign-in.
+	 *
+	 * WorkOS ran its own MFA for that sign-in, so `workos` mode doesn't
+	 * refuse it. The `plugin` mode check still applies.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param int $user_id WP user ID.
+	 *
+	 * @return void
+	 */
+	public function note_workos_auth( int $user_id ): void {
+		$this->workos_user = $user_id;
+	}
+
+	/**
 	 * `authenticate` filter: refuse a password-only sign-in that would skip MFA.
 	 *
 	 * @param WP_User|WP_Error|null $user Result so far.
@@ -151,7 +177,24 @@ class PasswordGuard {
 			return $user;
 		}
 
-		return $this->must_use_mfa( (int) $user->ID ) ? MfaStep::unsupported_error() : $user;
+		$wp_password = $this->workos_user !== (int) $user->ID;
+
+		return $this->skips_mfa( (int) $user->ID, $wp_password ) ? MfaStep::unsupported_error() : $user;
+	}
+
+	/**
+	 * Whether a password-only sign-in WorkOS accepted would skip this user's MFA.
+	 *
+	 * Asked by the paths that authenticate with WorkOS first (headless
+	 * mode, the login button). Only `plugin` mode can say yes here: in
+	 * `workos` mode WorkOS already asked for its code.
+	 *
+	 * @param int $user_id WP user ID.
+	 *
+	 * @return bool
+	 */
+	public function must_use_mfa( int $user_id ): bool {
+		return $this->skips_mfa( $user_id, false );
 	}
 
 	/**
@@ -163,18 +206,20 @@ class PasswordGuard {
 	 * linked to WorkOS aren't held to a profile setting, so turning on
 	 * `always` can't lock out a site's local administrators.
 	 *
-	 * In `workos` mode: true for every user linked to WorkOS, since WorkOS
-	 * asks them for the second factor and a WordPress password skips it.
-	 * Accounts not linked to WorkOS have no WorkOS factor to skip.
+	 * In `workos` mode, when a WordPress password was what got checked: true
+	 * for every user linked to WorkOS, since WorkOS asks them for the second
+	 * factor and a WordPress password skips it. Accounts not linked to
+	 * WorkOS have no WorkOS factor to skip.
 	 *
-	 * @param int $user_id WP user ID.
+	 * @param int  $user_id     WP user ID.
+	 * @param bool $wp_password Whether the sign-in checked a WordPress password rather than WorkOS.
 	 *
 	 * @return bool
 	 */
-	public function must_use_mfa( int $user_id ): bool {
+	private function skips_mfa( int $user_id, bool $wp_password ): bool {
 		$mode = $this->settings->mode();
 
-		if ( Settings::MODE_WORKOS === $mode ) {
+		if ( Settings::MODE_WORKOS === $mode && $wp_password ) {
 			$must = User::is_sso( $user_id );
 		} elseif ( Settings::MODE_PLUGIN === $mode ) {
 			$must = $this->policy->is_enrolled( $user_id ) || $this->policy->is_required( $user_id );

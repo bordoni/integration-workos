@@ -324,6 +324,13 @@ class DiagnosticsPage {
 				/* translators: %s: PHP constant name. */
 				? sprintf( esc_html__( 'Off, locked by %s.', 'integration-workos' ), '<code>' . esc_html( $constant ) . '</code>' )
 				: esc_html__( 'Off. Sign-in goes through WorkOS.', 'integration-workos' );
+		} elseif ( '' !== $constant ) {
+			$detail = sprintf(
+				/* translators: 1: login URL query, 2: PHP constant name. */
+				esc_html__( 'On, set by %2$s. Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. Set the constant to false to turn it off.', 'integration-workos' ),
+				'<code>wp-login.php?fallback=1</code>',
+				'<code>' . esc_html( $constant ) . '</code>'
+			);
 		} else {
 			$detail = sprintf(
 				/* translators: 1: login URL query, 2: PHP constant definition. */

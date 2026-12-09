@@ -45,6 +45,10 @@ class PasswordFallbackTest extends WPTestCase {
 	public function tearDown(): void {
 		unset( $_GET['fallback'] );
 		remove_all_filters( 'workos_mfa_mode' );
+		remove_all_filters( 'workos_mfa_allow_password_fallback' );
+		// maybe_disable_password_fallback() may have detached core's handlers.
+		add_filter( 'authenticate', 'wp_authenticate_username_password', 20, 3 );
+		add_filter( 'authenticate', 'wp_authenticate_email_password', 20, 3 );
 		wp_set_current_user( 0 );
 		delete_option( 'workos_production' );
 		Config::set_active_environment( 'staging' );
@@ -142,9 +146,6 @@ class PasswordFallbackTest extends WPTestCase {
 		$this->assertFalse( has_filter( 'authenticate', 'wp_authenticate_username_password' ) );
 		$this->assertFalse( has_filter( 'authenticate', 'wp_authenticate_email_password' ) );
 		$this->assertSame( 20, has_filter( 'authenticate', 'wp_authenticate_application_password' ) );
-
-		add_filter( 'authenticate', 'wp_authenticate_username_password', 20, 3 );
-		add_filter( 'authenticate', 'wp_authenticate_email_password', 20, 3 );
 	}
 
 	// ------------------------------ workos MFA mode ------------------------------
@@ -167,11 +168,11 @@ class PasswordFallbackTest extends WPTestCase {
 
 		add_filter( 'workos_mfa_mode', static fn() => 'workos' );
 		$this->assertSame( $unlinked, wp_authenticate( 'local_admin', 'local_pw_123' )->ID );
-		$this->assertTrue( $guard->must_use_mfa( $this->linked ) );
+		$this->assertWPError( wp_authenticate( 'fallback_linked', 'wp_password_123' ) );
 
 		remove_all_filters( 'workos_mfa_mode' );
 		add_filter( 'workos_mfa_mode', static fn() => 'off' );
-		$this->assertFalse( $guard->must_use_mfa( $this->linked ) );
+		$this->assertSame( $this->linked, wp_authenticate( 'fallback_linked', 'wp_password_123' )->ID );
 	}
 
 	public function test_workos_mode_keeps_the_application_password_exemption(): void {
@@ -188,6 +189,31 @@ class PasswordFallbackTest extends WPTestCase {
 
 		// Without the application password, the same run is refused.
 		$this->assertWPError( apply_filters( 'authenticate', $user, 'fallback_linked', 'xxxx' ) );
+	}
+
+	public function test_workos_mode_lets_sign_ins_workos_accepted_through(): void {
+		add_filter( 'workos_mfa_mode', static fn() => 'workos' );
+		$guard = App::container()->get( PasswordGuard::class );
+		$user  = get_userdata( $this->linked );
+
+		// Headless and the login button ask after WorkOS accepted the password.
+		$this->assertFalse( $guard->must_use_mfa( $this->linked ) );
+
+		// Headless marks the run; the guard then lets that user through.
+		$mark = static function ( $result ) use ( $guard, $user ) {
+			$guard->note_workos_auth( $user->ID );
+			return $result;
+		};
+		add_filter( 'authenticate', $mark, 10 );
+		$this->assertSame( $this->linked, apply_filters( 'authenticate', $user, 'fallback_linked', 'x' )->ID );
+		remove_filter( 'authenticate', $mark, 10 );
+
+		// The mark lasted only for its own run.
+		$this->assertWPError( apply_filters( 'authenticate', $user, 'fallback_linked', 'x' ) );
+
+		// The documented filter can still let a WordPress password through.
+		add_filter( 'workos_mfa_allow_password_fallback', '__return_true' );
+		$this->assertSame( $this->linked, apply_filters( 'authenticate', $user, 'fallback_linked', 'x' )->ID );
 	}
 
 	// ------------------------------ Admin warnings ------------------------------

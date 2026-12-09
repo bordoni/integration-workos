@@ -701,7 +701,7 @@ Filters whether a password-only sign-in may skip MFA for a user.
 | `$allow` | `bool` | Default false. |
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`Mfa/PasswordGuard.php:201`](../src/WorkOS/Mfa/PasswordGuard.php#L201).
+Fired from: [`Mfa/PasswordGuard.php:246`](../src/WorkOS/Mfa/PasswordGuard.php#L246).
 
 ### `workos_mfa_block_message`
 
@@ -1219,7 +1219,7 @@ Fires after a user is authenticated via WorkOS.
 | `$wp_user_id` | `int` | WP user ID. |
 | `$workos_data` | `array` | Full WorkOS auth response. |
 
-Fired from: [`Auth/AuthKit/LoginCompleter.php:219`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L219), [`Auth/Login.php:208`](../src/WorkOS/Auth/Login.php#L208), [`UI/Ajax.php:79`](../src/WorkOS/UI/Ajax.php#L79).
+Fired from: [`Auth/AuthKit/LoginCompleter.php:219`](../src/WorkOS/Auth/AuthKit/LoginCompleter.php#L219), [`Auth/Login.php:213`](../src/WorkOS/Auth/Login.php#L213), [`UI/Ajax.php:79`](../src/WorkOS/UI/Ajax.php#L79).
 
 ### `workos_user_created`
 
