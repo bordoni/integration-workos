@@ -44,6 +44,44 @@ function workos_log( string $message, string $level = 'debug' ): void {
 }
 
 /**
+ * Whether mail sent to an address can be delivered.
+ *
+ * False for addresses on reserved domains, which sites use to park accounts
+ * during cleanups and merges (`someone@sanitized.fake`): the `.fake`,
+ * `.invalid`, `.test`, `.example` and `.localhost` TLDs and `example.com`,
+ * `example.net` and `example.org` (with their subdomains), and for anything
+ * without a domain. The plugin won't push such an address to WorkOS or
+ * create a WordPress user from it.
+ *
+ * @param string $email Email address.
+ *
+ * @return bool
+ */
+function workos_is_deliverable_email( string $email ): bool {
+	$at     = strrpos( $email, '@' );
+	$domain = false === $at ? '' : strtolower( rtrim( trim( substr( $email, $at + 1 ) ), '.' ) );
+
+	$deliverable = '' !== $domain;
+
+	if ( $deliverable ) {
+		$labels = explode( '.', $domain );
+		$tld    = end( $labels );
+		$sld    = count( $labels ) >= 2 ? $labels[ count( $labels ) - 2 ] . '.' . $tld : '';
+
+		$deliverable = ! in_array( $tld, [ 'fake', 'invalid', 'test', 'example', 'localhost' ], true )
+			&& ! in_array( $sld, [ 'example.com', 'example.net', 'example.org' ], true );
+	}
+
+	/**
+	 * Filters whether an email address is deliverable.
+	 *
+	 * @param bool   $deliverable Whether mail to the address can be delivered.
+	 * @param string $email       Email address.
+	 */
+	return (bool) apply_filters( 'workos_is_deliverable_email', $deliverable, $email );
+}
+
+/**
  * Whether a user is linked to a WorkOS identity.
  *
  * Thin shortcut for {@see \WorkOS\User::is_sso()}. Remains true after
@@ -195,4 +233,27 @@ function workos_send_password_reset( int $user_id, array $args = [] ) {
  */
 function workos_get_logout_url( int $user_id = 0, string $return_to = '' ): string {
 	return User::get_logout_url( $user_id, $return_to );
+}
+
+/**
+ * Write a user's WorkOS metadata now.
+ *
+ * Call it after changing a value your `workos_user_metadata` filter reads (a
+ * customer number, a legacy ID). Otherwise the plugin writes metadata only on
+ * link, sign-in and profile save. It always reads the user from WorkOS, so it
+ * also restores keys removed outside WordPress.
+ *
+ * ```php
+ * update_user_meta( $user_id, 'billing_customer_id', $customer_id );
+ * workos_sync_user_metadata( $user_id );
+ * ```
+ *
+ * @param int $wp_user_id WP user ID.
+ *
+ * @return bool|\WP_Error True when metadata was written, false when WorkOS
+ *                        already had it, WP_Error when the user isn't linked,
+ *                        WorkOS isn't configured, or the API call failed.
+ */
+function workos_sync_user_metadata( int $wp_user_id ) {
+	return \WorkOS\Sync\UserSync::sync_user_metadata( $wp_user_id );
 }
