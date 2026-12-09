@@ -132,18 +132,21 @@ class LockoutsRestApiTest extends WPTestCase {
 	public function test_routes_follow_the_manage_lockouts_capability(): void {
 		$this->lock_password();
 		add_role( 'lockout_support', 'Lockout support', [ 'read' => true, 'workos_manage_lockouts' => true ] );
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'lockout_support' ] ) );
+		try {
+			wp_set_current_user( self::factory()->user->create( [ 'role' => 'lockout_support' ] ) );
 
-		$this->assertSame( 200, $this->post( 'check', [ 'email' => self::EMAIL ] )->get_status() );
-		$this->assertSame( 200, $this->post( 'clear', [ 'email' => self::EMAIL ] )->get_status() );
+			$this->assertSame( 200, $this->post( 'check', [ 'email' => self::EMAIL ] )->get_status() );
+			$this->assertSame( 200, $this->post( 'clear', [ 'email' => self::EMAIL ] )->get_status() );
 
-		$admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
-		get_userdata( $admin )->add_cap( 'workos_manage_lockouts', false );
-		wp_set_current_user( $admin );
+			$admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
+			get_userdata( $admin )->add_cap( 'workos_manage_lockouts', false );
+			wp_set_current_user( $admin );
 
-		$this->assertSame( 403, $this->post( 'check', [ 'email' => self::EMAIL ] )->get_status() );
-
-		remove_role( 'lockout_support' );
+			$this->assertSame( 403, $this->post( 'check', [ 'email' => self::EMAIL ] )->get_status() );
+			$this->assertSame( 403, $this->post( 'clear', [ 'email' => self::EMAIL ] )->get_status() );
+		} finally {
+			remove_role( 'lockout_support' );
+		}
 	}
 
 	/**
