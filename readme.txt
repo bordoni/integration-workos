@@ -175,7 +175,7 @@ WorkOS is provided by WorkOS, Inc.
 
 == Changelog ==
 
-= 1.1.0 - 2026-12-08 =
+= 1.1.0 - 2026-12-10 =
 
 * New: Two-step verification (MFA) decided by the plugin. WorkOS → Settings → Authentication sets the mode per environment (`plugin`, the default; `workos` when WorkOS's own MFA is set to Required; or `off`) and the roles that must use MFA. Users with an authenticator app answer a code at sign-in, and users who must use MFA and have none set one up on the spot. See `docs/mfa.md`. (#86, #88)
 * New: A "Two-step verification" section on the profile screen and a `[workos:mfa]` shortcode let users turn MFA on and remove an authenticator app. (#89)
