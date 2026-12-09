@@ -704,7 +704,7 @@ Filters the tiers one rate-limit bucket runs with.
 |---|---|---|
 | `$bucket` | `string` | Bucket name, e.g. `password_email`. |
 
-Fired from: [`RateLimit/TieredRateLimiter.php:159`](../src/WorkOS/RateLimit/TieredRateLimiter.php#L159).
+Fired from: [`RateLimit/TieredRateLimiter.php:188`](../src/WorkOS/RateLimit/TieredRateLimiter.php#L188).
 
 ### `workos_rate_limited`
 
@@ -718,7 +718,7 @@ Fires when a request is refused by a rate limit.
 | `$subject_hash` | `string` | Keyed hash of the email, IP or ID; see TieredRateLimiter::hash_subject(). |
 | `$retry_after` | `int` | Seconds until the refusing window rolls. |
 
-Fired from: [`RateLimit/TieredRateLimiter.php:205`](../src/WorkOS/RateLimit/TieredRateLimiter.php#L205).
+Fired from: [`RateLimit/TieredRateLimiter.php:234`](../src/WorkOS/RateLimit/TieredRateLimiter.php#L234).
 
 ### `workos_redirect_before`
 
