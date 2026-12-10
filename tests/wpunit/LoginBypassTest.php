@@ -37,6 +37,8 @@ class LoginBypassTest extends WPTestCase {
 
 		remove_all_filters( 'workos_bypass_enabled' );
 		remove_all_filters( 'workos_bypass_check' );
+		add_filter( 'authenticate', 'wp_authenticate_username_password', 20, 3 );
+		add_filter( 'authenticate', 'wp_authenticate_email_password', 20, 3 );
 
 		// Clean up $_GET.
 		unset( $_GET['workos'] );
@@ -65,6 +67,23 @@ class LoginBypassTest extends WPTestCase {
 		$bypass->maybe_activate_bypass();
 
 		$this->assertTrue( LoginBypass::is_active() );
+	}
+
+	/**
+	 * An enabled bypass brings back core's password check that Password
+	 * Fallback (off by default) removed.
+	 */
+	public function test_activation_restores_wordpress_password_check(): void {
+		$_GET['workos'] = '0';
+		add_filter( 'workos_bypass_enabled', '__return_true' );
+		\WorkOS\Database\Schema::activate();
+		remove_filter( 'authenticate', 'wp_authenticate_username_password', 20 );
+		remove_filter( 'authenticate', 'wp_authenticate_email_password', 20 );
+
+		( new LoginBypass() )->maybe_activate_bypass();
+
+		$this->assertSame( 20, has_filter( 'authenticate', 'wp_authenticate_username_password' ) );
+		$this->assertSame( 20, has_filter( 'authenticate', 'wp_authenticate_email_password' ) );
 	}
 
 	/**

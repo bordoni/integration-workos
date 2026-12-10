@@ -7,6 +7,7 @@
 
 namespace WorkOS\Admin\Users;
 
+use WorkOS\Capabilities;
 use WorkOS\RateLimit\Lockouts;
 use WP_Error;
 use WP_REST_Request;
@@ -21,8 +22,8 @@ defined( 'ABSPATH' ) || exit;
  *   POST /workos/v1/admin/lockouts/clear  { email, bucket? }
  *
  * POST for both so the address travels in the body and stays out of
- * access logs. Gated by `edit_users`: clearing a lockout is an account
- * action, not a settings change.
+ * access logs. Gated by `workos_manage_lockouts` (maps to `edit_users`):
+ * clearing a lockout is an account action, not a settings change.
  */
 class LockoutsRestApi {
 
@@ -91,12 +92,12 @@ class LockoutsRestApi {
 	}
 
 	/**
-	 * Require `edit_users`.
+	 * Require `workos_manage_lockouts` (maps to `edit_users`).
 	 *
 	 * @return true|WP_Error
 	 */
 	public function permission_check() {
-		if ( ! current_user_can( 'edit_users' ) ) {
+		if ( ! current_user_can( Capabilities::MANAGE_LOCKOUTS ) ) {
 			return new WP_Error(
 				'workos_forbidden',
 				__( 'You do not have permission to manage sign-in lockouts.', 'integration-workos' ),

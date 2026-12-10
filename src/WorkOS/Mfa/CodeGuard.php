@@ -118,7 +118,8 @@ class CodeGuard {
 	}
 
 	/**
-	 * The code was right: refund the attempt and release the lock.
+	 * The code was right, or WorkOS answered 429 without checking it:
+	 * refund the attempt and release the lock.
 	 *
 	 * @param string $subject Account subject.
 	 *
@@ -130,8 +131,8 @@ class CodeGuard {
 	}
 
 	/**
-	 * The code was wrong, or the check didn't finish: keep the attempt
-	 * counted and release the lock.
+	 * The code was wrong, or the check didn't finish (other than a WorkOS
+	 * 429): keep the attempt counted and release the lock.
 	 *
 	 * @param string $subject Account subject.
 	 *

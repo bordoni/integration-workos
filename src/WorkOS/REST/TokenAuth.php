@@ -87,6 +87,8 @@ class TokenAuth {
 		 * from sessions that never passed this site's MFA step can't act
 		 * for users who have or need MFA.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int   $wp_user_id WP user ID, or 0 when the token maps to none.
 		 * @param array $payload    Verified JWT claims.
 		 */

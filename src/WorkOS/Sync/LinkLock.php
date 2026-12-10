@@ -83,6 +83,8 @@ class LinkLock {
 		/**
 		 * Seconds to wait for a link of the same WorkOS user in another request.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int    $timeout   Seconds. Default 5.
 		 * @param string $workos_id WorkOS user ID.
 		 */

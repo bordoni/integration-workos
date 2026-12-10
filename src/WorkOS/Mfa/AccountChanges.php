@@ -157,6 +157,8 @@ class AccountChanges {
 		/**
 		 * Filters whether to email a user about a change to their MFA.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool   $send    Default true.
 		 * @param int    $user_id WP user ID.
 		 * @param string $event   `enrolled`, `removed`, `reset` or `removed_in_workos`.

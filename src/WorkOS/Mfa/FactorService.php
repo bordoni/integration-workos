@@ -160,6 +160,8 @@ class FactorService {
 		 * Fires when WorkOS has no factors left for a user WordPress had as
 		 * enrolled, and WordPress turns their MFA off to match.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int $user_id WP user ID.
 		 */
 		do_action( 'workos_mfa_removed_in_workos', $user_id );
@@ -243,6 +245,8 @@ class FactorService {
 	public function enroll_totp( string $workos_id, string $label, int $user_id = 0 ) {
 		/**
 		 * Filters the issuer an authenticator app shows for the factor.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param string $issuer  Issuer. Default: the site name.
 		 * @param int    $user_id WP user ID, or 0 when the sign-in hasn't matched one yet.
@@ -333,6 +337,8 @@ class FactorService {
 		/**
 		 * Fires after a user confirms a new MFA factor.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int   $user_id WP user ID.
 		 * @param array $factor  `{ id, type }`.
 		 */
@@ -369,7 +375,8 @@ class FactorService {
 
 		$valid = $this->verify_code( $factor_id, $code, $challenge_id );
 
-		if ( true === $valid ) {
+		// A code WorkOS rate-limited wasn't checked: refund it like a right one.
+		if ( true === $valid || ( is_wp_error( $valid ) && self::is_rate_limited( $valid ) ) ) {
 			$this->guard->passed( $subject );
 		} else {
 			$this->guard->failed( $subject );
@@ -409,8 +416,9 @@ class FactorService {
 		$result = workos()->api()->verify_auth_challenge( $challenge_id, (string) $code );
 		if ( is_wp_error( $result ) ) {
 			// A wrong code may come back as an error rather than `valid: false`.
+			// A 429 means WorkOS didn't check the code, so it isn't a wrong one.
 			$status = (int) ( $result->get_error_data()['status'] ?? 0 );
-			return ( $status >= 400 && $status < 500 ) ? $this->invalid_code() : $result;
+			return ( $status >= 400 && $status < 500 && ! self::is_rate_limited( $result ) ) ? $this->invalid_code() : $result;
 		}
 
 		if ( empty( $result['valid'] ) ) {
@@ -459,6 +467,24 @@ class FactorService {
 		}
 
 		return $this->check_code( $user_id, $factor_id, $code );
+	}
+
+	/**
+	 * Whether WorkOS refused a request with 429, so it never checked the code.
+	 *
+	 * Only looks at the status: pass it errors from `Api\Client`, since the
+	 * plugin's own rate limits use 429 too.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param WP_Error $error Error from `Api\Client`.
+	 *
+	 * @return bool
+	 */
+	public static function is_rate_limited( WP_Error $error ): bool {
+		$data = $error->get_error_data();
+
+		return is_array( $data ) && 429 === (int) ( $data['status'] ?? 0 );
 	}
 
 	/**
@@ -523,6 +549,8 @@ class FactorService {
 		/**
 		 * Fires after one of a user's MFA factors is removed.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int    $user_id   WP user ID.
 		 * @param string $factor_id Factor ID.
 		 */
@@ -581,6 +609,8 @@ class FactorService {
 		/**
 		 * Fires after every MFA factor of a user is removed.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int $user_id WP user ID.
 		 * @param int $removed Number of factors removed.
 		 */
@@ -618,6 +648,8 @@ class FactorService {
 
 		/**
 		 * Fires after the admin require flag on a user changes.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int  $user_id  WP user ID.
 		 * @param bool $required New value.

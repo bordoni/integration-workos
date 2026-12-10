@@ -9,6 +9,7 @@ namespace WorkOS\Admin;
 
 use WorkOS\App;
 use WorkOS\Config;
+use WorkOS\Database\Schema;
 use WorkOS\Auth\Login;
 use WorkOS\Mfa\Settings as MfaSettings;
 use WorkOS\Options\Global_Options;
@@ -169,6 +170,7 @@ class DiagnosticsPage {
 		// 2. API Connectivity.
 		$checks[] = $this->check_api_connectivity();
 		$checks[] = $this->check_mfa();
+		$checks[] = $this->check_password_fallback();
 
 		// 3. Database Tables.
 		$checks[] = $this->check_database_tables();
@@ -185,7 +187,7 @@ class DiagnosticsPage {
 	 * @return array
 	 */
 	private function check_php_version(): array {
-		$required = '8.0';
+		$required = '7.4'; // The plugin header's Requires PHP.
 		$current  = PHP_VERSION;
 		$pass     = version_compare( $current, $required, '>=' );
 
@@ -307,6 +309,45 @@ class DiagnosticsPage {
 	}
 
 	/**
+	 * Warn while the WordPress password fallback is on.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array
+	 */
+	private function check_password_fallback(): array {
+		$on       = Config::is_password_fallback_allowed();
+		$constant = Config::bool_constant( 'allow_password_fallback' );
+
+		if ( ! $on ) {
+			$detail = '' !== $constant
+				/* translators: %s: PHP constant name. */
+				? sprintf( esc_html__( 'Off, locked by %s.', 'integration-workos' ), '<code>' . esc_html( $constant ) . '</code>' )
+				: esc_html__( 'Off. Sign-in goes through WorkOS.', 'integration-workos' );
+		} elseif ( '' !== $constant ) {
+			$detail = sprintf(
+				/* translators: 1: login URL query, 2: PHP constant name. */
+				esc_html__( 'On, set by %2$s. Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. Set the constant to false to turn it off.', 'integration-workos' ),
+				'<code>wp-login.php?fallback=1</code>',
+				'<code>' . esc_html( $constant ) . '</code>'
+			);
+		} else {
+			$detail = sprintf(
+				/* translators: 1: login URL query, 2: PHP constant definition. */
+				esc_html__( 'On. Anyone can sign in at %1$s with a WordPress password alone, skipping WorkOS SSO. Turn it off, or lock it off with %2$s.', 'integration-workos' ),
+				'<code>wp-login.php?fallback=1</code>',
+				'<code>' . esc_html( "define( 'WORKOS_ALLOW_PASSWORD_FALLBACK', false );" ) . '</code>'
+			);
+		}
+
+		return [
+			'label'  => __( 'Password Fallback', 'integration-workos' ),
+			'pass'   => ! $on,
+			'detail' => $detail,
+		];
+	}
+
+	/**
 	 * Check if custom database tables exist.
 	 *
 	 * @return array
@@ -354,7 +395,7 @@ class DiagnosticsPage {
 	 */
 	private function check_schema_version(): array {
 		$installed = (int) get_option( 'workos_db_version', 0 );
-		$current   = 2; // Must match Schema::CURRENT_VERSION.
+		$current   = Schema::CURRENT_VERSION;
 
 		$detail = sprintf(
 			/* translators: 1: installed schema version, 2: current schema version */

@@ -75,6 +75,8 @@ function workos_is_deliverable_email( string $email ): bool {
 	/**
 	 * Filters whether an email address is deliverable.
 	 *
+	 * @since 1.1.0
+	 *
 	 * @param bool   $deliverable Whether mail to the address can be delivered.
 	 * @param string $email       Email address.
 	 */

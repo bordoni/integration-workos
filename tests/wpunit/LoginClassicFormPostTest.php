@@ -31,9 +31,10 @@ class LoginClassicFormPostTest extends WPTestCase {
 
 		\WorkOS\Config::set_active_environment( 'production' );
 		update_option( 'workos_production', [
-			'api_key'        => 'sk_test_fake',
-			'client_id'      => 'client_fake',
-			'environment_id' => 'environment_test',
+			'api_key'                 => 'sk_test_fake',
+			'client_id'               => 'client_fake',
+			'environment_id'          => 'environment_test',
+			'allow_password_fallback' => true,
 		] );
 		\WorkOS\App::container()->get( \WorkOS\Options\Production::class )->reset();
 

@@ -406,6 +406,12 @@ class Mfa extends BaseEndpoint {
 			}
 
 			$guard->passed( $subject );
+
+			// WorkOS didn't check the code: keep the sign-in parked so the user can retry.
+			if ( is_wp_error( $workos_response ) && FactorService::is_rate_limited( $workos_response ) ) {
+				return FactorService::without_body( $workos_response );
+			}
+
 			PendingLogin::forget( $mfa_token );
 
 			$result = $this->login_completer->complete(
@@ -435,7 +441,7 @@ class Mfa extends BaseEndpoint {
 		if ( is_wp_error( $checked ) ) {
 			return 'workos_mfa_invalid_code' === $checked->get_error_code()
 				? $this->wrong_code( $mfa_token, $pending, $user_id )
-				: $checked;
+				: FactorService::without_body( $checked );
 		}
 
 		PendingLogin::forget( $mfa_token );
@@ -451,6 +457,8 @@ class Mfa extends BaseEndpoint {
 
 			/**
 			 * Fires after a user answers the plugin's MFA challenge at sign-in.
+			 *
+			 * @since 1.1.0
 			 *
 			 * @param int $user_id WP user ID.
 			 */
@@ -497,8 +505,8 @@ class Mfa extends BaseEndpoint {
 	/**
 	 * Whether WorkOS refused the TOTP grant because of the code.
 	 *
-	 * Any 4xx except the steps `LoginCompleter` carries on from (an org
-	 * to pick, an email to verify).
+	 * Any 4xx except a 429 (WorkOS didn't check the code) and the steps
+	 * `LoginCompleter` carries on from (an org to pick, an email to verify).
 	 *
 	 * @param array|WP_Error $response WorkOS authenticate response.
 	 *
@@ -513,7 +521,7 @@ class Mfa extends BaseEndpoint {
 		$status = is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0;
 		$code   = is_array( $data ) ? (string) ( $data['body']['code'] ?? '' ) : '';
 
-		return $status >= 400 && $status < 500
+		return $status >= 400 && $status < 500 && 429 !== $status
 			&& ! in_array( $code, [ 'organization_selection_required', 'email_verification_required' ], true );
 	}
 
@@ -538,6 +546,8 @@ class Mfa extends BaseEndpoint {
 
 			/**
 			 * Fires after a wrong code at the plugin's MFA challenge.
+			 *
+			 * @since 1.1.0
 			 *
 			 * @param int    $user_id    WP user ID.
 			 * @param string $error_code Error code.

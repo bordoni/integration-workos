@@ -37,7 +37,7 @@ use WorkOS\Options\Staging;
  * - WORKOS_API_KEY / WORKOS_STAGING_API_KEY   env-specific overrides generic
  * - WORKOS_WEBHOOK_SECRET = ''                empty generic is skipped
  * - WORKOS_PRODUCTION_ENVIRONMENT_ID          prod-only constant
- * - WORKOS_ALLOW_PASSWORD_FALLBACK            bool that flips the default
+ * - WORKOS_ALLOW_PASSWORD_FALLBACK            bool constant (false)
  * - WORKOS_REDIRECT_URLS                      array constant
  *
  * Keys without constants (organization_id, wp_password_fallback_email_confirmation)
@@ -164,10 +164,10 @@ class ConfigSyncConstantsTest extends WPTestCase {
 	}
 
 	/**
-	 * A bool constant of `false` overrides the default of `true` and is
-	 * actually written to the stored array (not just defaulted).
+	 * A bool constant of `false` is actually written to the stored array
+	 * (not just defaulted).
 	 */
-	public function test_boolean_false_constant_written_even_when_default_is_true(): void {
+	public function test_boolean_false_constant_is_written(): void {
 		Config::sync_constants_to_db();
 
 		$stored = get_option( 'workos_staging', [] );

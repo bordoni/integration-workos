@@ -245,6 +245,8 @@ class RestApi {
 		/**
 		 * Filters whether a user may manage their own MFA factors.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param bool $can     Default: true for the account owner.
 		 * @param int  $user_id WP user ID.
 		 */
@@ -271,6 +273,8 @@ class RestApi {
 		/**
 		 * Filters whether the current user may administer a user's MFA
 		 * (read the status, reset factors, set the require flag).
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param bool $can     Default: `edit_user` on the target, and not yourself.
 		 * @param int  $user_id Target WP user ID.

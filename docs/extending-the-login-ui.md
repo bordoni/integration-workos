@@ -248,7 +248,7 @@ When the reserved `default` profile owns a non-empty `custom_path`,
 with every inbound `$_GET` preserved (so `redirect_to`, `interim-login`,
 `reauth`, `instance`, `wp_lang`, etc. survive). The standard escape
 hatches still short-circuit the redirect: `?loggedout`, `?fallback=1`
-(when `allow_password_fallback` is on), `LoginBypass`, and any action
+(only when `allow_password_fallback` is on; off by default), `LoginBypass`, and any action
 other than `login`.
 
 ### Already-signed-in visitors

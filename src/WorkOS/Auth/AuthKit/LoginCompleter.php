@@ -362,6 +362,8 @@ class LoginCompleter {
 			 * satisfy the user's MFA (the profile turns MFA off, or doesn't
 			 * allow TOTP, and the user has or needs a factor).
 			 *
+			 * @since 1.1.0
+			 *
 			 * @param int     $user_id WP user ID.
 			 * @param Profile $profile Login Profile.
 			 */
@@ -369,6 +371,8 @@ class LoginCompleter {
 
 			/**
 			 * Filters the message shown when a sign-in is blocked by MFA policy.
+			 *
+			 * @since 1.1.0
 			 *
 			 * @param string  $message Message.
 			 * @param int     $user_id WP user ID.
@@ -439,6 +443,8 @@ class LoginCompleter {
 		/**
 		 * Fires when a sign-in skips the plugin's code step because its
 		 * method already counts as MFA (a passkey, or a trusted SSO).
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param int     $user_id WP user ID.
 		 * @param string  $method  WorkOS `authentication_method`.

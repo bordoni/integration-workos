@@ -40,13 +40,13 @@ class PasswordReset {
 		}
 
 		// If fallback is enabled, only redirect if there's no ?fallback=1 param.
-		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && workos()->option( 'allow_password_fallback', true ) ) {
+		if ( ! empty( SuperGlobals::get_get_var( 'fallback' ) ) && \WorkOS\Config::is_password_fallback_allowed() ) {
 			return;
 		}
 
 		// If fallback is enabled and we don't know the user yet, let WP show the form.
 		// The actual redirect happens after they submit their email.
-		if ( workos()->option( 'allow_password_fallback', true ) ) {
+		if ( \WorkOS\Config::is_password_fallback_allowed() ) {
 			return;
 		}
 
@@ -69,7 +69,7 @@ class PasswordReset {
 		}
 
 		// Only change URL if fallback is disabled.
-		if ( ! workos()->option( 'allow_password_fallback', true ) ) {
+		if ( ! \WorkOS\Config::is_password_fallback_allowed() ) {
 			return $this->get_reset_url();
 		}
 

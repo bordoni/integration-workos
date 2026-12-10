@@ -235,6 +235,8 @@ class PendingLogin {
 		/**
 		 * Filters how long a sign-in may wait at the MFA step, in seconds.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param int $ttl Lifetime. Default 10 minutes.
 		 */
 		return max( MINUTE_IN_SECONDS, (int) apply_filters( 'workos_mfa_pending_ttl', self::TTL ) );

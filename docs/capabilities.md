@@ -11,7 +11,7 @@ Code: [`src/WorkOS/Capabilities.php`](../src/WorkOS/Capabilities.php). Tests: [`
 | `workos_view_users` | `manage_options` | No | The **WorkOS → Users** screen and `GET /wp-json/workos/v1/admin/users` |
 | `workos_send_password_reset` | `edit_user` | Yes | `POST /wp-json/workos/v1/admin/users/{id}/password-reset`, the "Send password reset" row action, the user-edit panel button, the `[workos:password-reset]` shortcode, and the button on the WorkOS Users screen |
 | `workos_change_email` | `edit_user` | Yes | `POST /wp-json/workos/v1/users/{id}/email-change` (initiate), the capability path of `…/email-change/cancel`, the "Change email" row action, the user-edit panel, the `[workos:change-email]` shortcode, and the button on the WorkOS Users screen |
-| `workos_manage_lockouts` | `edit_users` | No | Reserved for clearing sign-in lockouts. Nothing checks it yet |
+| `workos_manage_lockouts` | `edit_users` | No | `POST /wp-json/workos/v1/admin/lockouts/check` and `…/clear`, and the "Sign-in lockouts" section on the WorkOS Users screen (which also needs `workos_view_users` to open). `wp workos ratelimit` runs as WP-CLI and checks no capability |
 | `workos_verify_email` | `edit_users` | No | `POST /wp-json/workos/v1/admin/users/{id}/verify-email` and the "Mark email verified" buttons on the WorkOS Users screen and the user-edit WorkOS panel. Not self-service: nobody can verify their own email unless they have `edit_users` or are granted it |
 
 `edit_user` is per user: WordPress gives every logged-in user `edit_user` on their own account. That is what keeps the self-service password reset and email change working for subscribers, and it still does.

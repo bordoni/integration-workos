@@ -24,7 +24,7 @@ class Schema {
 	/**
 	 * Current schema version.
 	 */
-	private const CURRENT_VERSION = 4;
+	public const CURRENT_VERSION = 4;
 
 	/**
 	 * Activation hook — create tables.

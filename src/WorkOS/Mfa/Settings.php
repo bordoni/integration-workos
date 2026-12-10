@@ -78,6 +78,8 @@ class Settings {
 		 * everyone and the plugin only runs the steps WorkOS asks for.
 		 * `off`: the plugin challenges nobody.
 		 *
+		 * @since 1.1.0
+		 *
 		 * @param string $mode Active mode.
 		 */
 		$mode = (string) apply_filters( 'workos_mfa_mode', $mode );
@@ -109,6 +111,8 @@ class Settings {
 
 		/**
 		 * Filters whether an SSO sign-in skips the plugin's code step.
+		 *
+		 * @since 1.1.0
 		 *
 		 * @param bool $trust Whether to trust the identity provider's MFA.
 		 */
