@@ -820,7 +820,7 @@ Fires after one of a user's MFA factors is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$factor_id` | `string` | Factor ID. |
 
-Fired from: [`Mfa/FactorService.php:554`](../src/WorkOS/Mfa/FactorService.php#L554).
+Fired from: [`Mfa/FactorService.php:557`](../src/WorkOS/Mfa/FactorService.php#L557).
 
 ### `workos_mfa_mode`
 
@@ -883,7 +883,7 @@ Fires after the admin require flag on a user changes.
 | `$user_id` | `int` | WP user ID. |
 | `$required` | `bool` | New value. |
 
-Fired from: [`Mfa/FactorService.php:654`](../src/WorkOS/Mfa/FactorService.php#L654).
+Fired from: [`Mfa/FactorService.php:657`](../src/WorkOS/Mfa/FactorService.php#L657).
 
 ### `workos_mfa_required_for_user`
 
@@ -910,7 +910,7 @@ Fires after every MFA factor of a user is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$removed` | `int` | Number of factors removed. |
 
-Fired from: [`Mfa/FactorService.php:614`](../src/WorkOS/Mfa/FactorService.php#L614).
+Fired from: [`Mfa/FactorService.php:617`](../src/WorkOS/Mfa/FactorService.php#L617).
 
 ### `workos_mfa_satisfied_by_sign_in`
 

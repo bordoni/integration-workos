@@ -376,7 +376,7 @@ class FactorService {
 		$valid = $this->verify_code( $factor_id, $code, $challenge_id );
 
 		// A code WorkOS rate-limited wasn't checked: refund it like a right one.
-		if ( true === $valid || self::is_rate_limited( $valid ) ) {
+		if ( true === $valid || ( is_wp_error( $valid ) && self::is_rate_limited( $valid ) ) ) {
 			$this->guard->passed( $subject );
 		} else {
 			$this->guard->failed( $subject );
@@ -471,6 +471,9 @@ class FactorService {
 
 	/**
 	 * Whether WorkOS refused a request with 429, so it never checked the code.
+	 *
+	 * Only looks at the status: pass it errors from `Api\Client`, since the
+	 * plugin's own rate limits use 429 too.
 	 *
 	 * @since 1.1.0
 	 *

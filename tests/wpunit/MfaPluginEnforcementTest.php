@@ -252,6 +252,38 @@ class MfaPluginEnforcementTest extends WPTestCase {
 		$this->assertSame( 0, get_current_user_id() );
 	}
 
+	/**
+	 * A 429 from WorkOS didn't check the code: no wrong-code attempt is
+	 * used, the sign-in stays parked, and WorkOS's body isn't passed on.
+	 */
+	public function test_rate_limited_checks_keep_the_sign_in_parked(): void {
+		$this->enroll_user();
+		$token = $this->sign_in()->get_data()['mfa_token'];
+		$this->queue( 'POST /auth/factors/auth_factor_1/challenge', [ 'id' => 'auth_challenge_1' ] );
+		$this->dispatch( '/workos/v1/auth/mfa/challenge', [ 'mfa_token' => $token, 'factor_id' => 'auth_factor_1' ] );
+		$this->queue( 'POST /auth/challenges/auth_challenge_1/verify', [ 'message' => 'Too many requests' ], 429 );
+
+		for ( $i = 0; $i < PendingLogin::MAX_ATTEMPTS; $i++ ) {
+			$response = $this->dispatch(
+				'/workos/v1/auth/mfa/verify',
+				[
+					'mfa_token'                   => $token,
+					'authentication_challenge_id' => 'auth_challenge_1',
+					'code'                        => '123456',
+				]
+			);
+
+			$this->assertSame( 429, $response->get_status() );
+			$this->assertSame( 'workos_api_error', $response->get_data()['code'] );
+			$this->assertArrayNotHasKey( 'body', (array) $response->get_data()['data'] );
+		}
+
+		$pending = PendingLogin::get( $token, 'members' );
+		$this->assertNotNull( $pending );
+		$this->assertSame( 0, (int) ( $pending['attempts'] ?? 0 ) );
+		$this->assertSame( 0, get_current_user_id() );
+	}
+
 	public function test_token_is_bound_to_its_profile(): void {
 		$this->enroll_user();
 		$token = $this->sign_in()->get_data()['mfa_token'];

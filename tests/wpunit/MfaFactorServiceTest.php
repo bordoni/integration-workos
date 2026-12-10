@@ -255,8 +255,7 @@ class MfaFactorServiceTest extends WPTestCase {
 			$result = $this->service->confirm_enrollment( $this->user_id, 'auth_factor_new', '000000', 'auth_challenge_new' );
 
 			$this->assertInstanceOf( WP_Error::class, $result );
-			$this->assertNotSame( 'workos_mfa_invalid_code', $result->get_error_code() );
-			$this->assertTrue( FactorService::is_rate_limited( $result ) );
+			$this->assertSame( 'workos_api_error', $result->get_error_code(), 'The WorkOS 429, not a wrong code or the account limit.' );
 		}
 
 		$this->queue( 'POST /auth/challenges/auth_challenge_new/verify', [ 'valid' => false ] );

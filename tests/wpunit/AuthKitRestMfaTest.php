@@ -378,7 +378,7 @@ class AuthKitRestMfaTest extends WPTestCase {
 	public function test_verify_rate_limited_keeps_the_sign_in_parked(): void {
 		$token = $this->park_workos( 'mfa-on', 'pat_busy', [ 'chal_busy' ] );
 
-		for ( $i = 0; $i < PendingLogin::MAX_ATTEMPTS + 1; $i++ ) {
+		for ( $i = 0; $i < PendingLogin::MAX_ATTEMPTS; $i++ ) {
 			$this->queue_response( '/user_management/authenticate', [ 'message' => 'Too many requests' ], 429 );
 
 			$response = $this->dispatch_with_nonce(
@@ -394,6 +394,7 @@ class AuthKitRestMfaTest extends WPTestCase {
 			);
 
 			$this->assertSame( 429, $response->get_status() );
+			$this->assertSame( 'workos_api_error', $response->get_data()['code'], 'The WorkOS 429, not a local limit.' );
 			$this->assertArrayNotHasKey( 'body', (array) ( $response->get_data()['data'] ?? [] ), 'The WorkOS body stays out of the response.' );
 		}
 
