@@ -371,6 +371,38 @@ class AuthKitRestMfaTest extends WPTestCase {
 		$this->assertSame( 0, get_current_user_id() );
 	}
 
+	/**
+	 * A 429 from WorkOS didn't check the code: the parked sign-in stays
+	 * and keeps all its attempts.
+	 */
+	public function test_verify_rate_limited_keeps_the_sign_in_parked(): void {
+		$token = $this->park_workos( 'mfa-on', 'pat_busy', [ 'chal_busy' ] );
+
+		for ( $i = 0; $i < PendingLogin::MAX_ATTEMPTS + 1; $i++ ) {
+			$this->queue_response( '/user_management/authenticate', [ 'message' => 'Too many requests' ], 429 );
+
+			$response = $this->dispatch_with_nonce(
+				'POST',
+				'/workos/v1/auth/mfa/verify',
+				[
+					'profile'                     => 'mfa-on',
+					'mfa_token'                   => $token,
+					'authentication_challenge_id' => 'chal_busy',
+					'code'                        => '123456',
+				],
+				'mfa-on'
+			);
+
+			$this->assertSame( 429, $response->get_status() );
+			$this->assertArrayNotHasKey( 'body', (array) ( $response->get_data()['data'] ?? [] ), 'The WorkOS body stays out of the response.' );
+		}
+
+		$pending = PendingLogin::get( $token, 'mfa-on' );
+		$this->assertNotNull( $pending );
+		$this->assertSame( 0, (int) ( $pending['attempts'] ?? 0 ) );
+		$this->assertSame( 0, get_current_user_id() );
+	}
+
 	private function save_always_profile(): void {
 		$this->repository->save(
 			Profile::from_array(

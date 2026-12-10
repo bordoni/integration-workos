@@ -375,7 +375,8 @@ class FactorService {
 
 		$valid = $this->verify_code( $factor_id, $code, $challenge_id );
 
-		if ( true === $valid ) {
+		// A code WorkOS rate-limited wasn't checked: refund it like a right one.
+		if ( true === $valid || self::is_rate_limited( $valid ) ) {
 			$this->guard->passed( $subject );
 		} else {
 			$this->guard->failed( $subject );
@@ -415,8 +416,9 @@ class FactorService {
 		$result = workos()->api()->verify_auth_challenge( $challenge_id, (string) $code );
 		if ( is_wp_error( $result ) ) {
 			// A wrong code may come back as an error rather than `valid: false`.
+			// A 429 means WorkOS didn't check the code, so it isn't a wrong one.
 			$status = (int) ( $result->get_error_data()['status'] ?? 0 );
-			return ( $status >= 400 && $status < 500 ) ? $this->invalid_code() : $result;
+			return ( $status >= 400 && $status < 500 && ! self::is_rate_limited( $result ) ) ? $this->invalid_code() : $result;
 		}
 
 		if ( empty( $result['valid'] ) ) {
@@ -465,6 +467,21 @@ class FactorService {
 		}
 
 		return $this->check_code( $user_id, $factor_id, $code );
+	}
+
+	/**
+	 * Whether WorkOS refused a request with 429, so it never checked the code.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param WP_Error $error Error from `Api\Client`.
+	 *
+	 * @return bool
+	 */
+	public static function is_rate_limited( WP_Error $error ): bool {
+		$data = $error->get_error_data();
+
+		return is_array( $data ) && 429 === (int) ( $data['status'] ?? 0 );
 	}
 
 	/**

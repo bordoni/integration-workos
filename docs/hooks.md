@@ -767,7 +767,7 @@ Fires after a wrong code at the plugin's MFA challenge.
 | `$user_id` | `int` | WP user ID. |
 | `$error_code` | `string` | Error code. |
 
-Fired from: [`REST/Auth/Mfa.php:549`](../src/WorkOS/REST/Auth/Mfa.php#L549).
+Fired from: [`REST/Auth/Mfa.php:555`](../src/WorkOS/REST/Auth/Mfa.php#L555).
 
 ### `workos_mfa_challenge_succeeded`
 
@@ -779,7 +779,7 @@ Fires after a user answers the plugin's MFA challenge at sign-in.
 |---|---|---|
 | `$user_id` | `int` | WP user ID. |
 
-Fired from: [`REST/Auth/Mfa.php:459`](../src/WorkOS/REST/Auth/Mfa.php#L459).
+Fired from: [`REST/Auth/Mfa.php:465`](../src/WorkOS/REST/Auth/Mfa.php#L465).
 
 ### `workos_mfa_decision`
 
@@ -820,7 +820,7 @@ Fires after one of a user's MFA factors is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$factor_id` | `string` | Factor ID. |
 
-Fired from: [`Mfa/FactorService.php:537`](../src/WorkOS/Mfa/FactorService.php#L537).
+Fired from: [`Mfa/FactorService.php:554`](../src/WorkOS/Mfa/FactorService.php#L554).
 
 ### `workos_mfa_mode`
 
@@ -883,7 +883,7 @@ Fires after the admin require flag on a user changes.
 | `$user_id` | `int` | WP user ID. |
 | `$required` | `bool` | New value. |
 
-Fired from: [`Mfa/FactorService.php:637`](../src/WorkOS/Mfa/FactorService.php#L637).
+Fired from: [`Mfa/FactorService.php:654`](../src/WorkOS/Mfa/FactorService.php#L654).
 
 ### `workos_mfa_required_for_user`
 
@@ -910,7 +910,7 @@ Fires after every MFA factor of a user is removed.
 | `$user_id` | `int` | WP user ID. |
 | `$removed` | `int` | Number of factors removed. |
 
-Fired from: [`Mfa/FactorService.php:597`](../src/WorkOS/Mfa/FactorService.php#L597).
+Fired from: [`Mfa/FactorService.php:614`](../src/WorkOS/Mfa/FactorService.php#L614).
 
 ### `workos_mfa_satisfied_by_sign_in`
 

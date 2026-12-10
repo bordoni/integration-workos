@@ -243,6 +243,28 @@ class MfaFactorServiceTest extends WPTestCase {
 		$this->assertEmpty( $this->fired );
 	}
 
+	/**
+	 * A 429 means WorkOS didn't check the code: it isn't a wrong code and
+	 * doesn't use up the account's code budget (5 per 15 minutes).
+	 */
+	public function test_rate_limited_checks_are_not_wrong_codes(): void {
+		$this->set_pending( 'auth_factor_new' );
+
+		for ( $i = 0; $i < 6; $i++ ) {
+			$this->queue( 'POST /auth/challenges/auth_challenge_new/verify', [ 'message' => 'Too many requests' ], 429 );
+			$result = $this->service->confirm_enrollment( $this->user_id, 'auth_factor_new', '000000', 'auth_challenge_new' );
+
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertNotSame( 'workos_mfa_invalid_code', $result->get_error_code() );
+			$this->assertTrue( FactorService::is_rate_limited( $result ) );
+		}
+
+		$this->queue( 'POST /auth/challenges/auth_challenge_new/verify', [ 'valid' => false ] );
+		$result = $this->service->confirm_enrollment( $this->user_id, 'auth_factor_new', '000000', 'auth_challenge_new' );
+
+		$this->assertSame( 'workos_mfa_invalid_code', $result->get_error_code(), 'The budget is untouched, so a real wrong code is still checked.' );
+	}
+
 	public function test_confirm_rejects_malformed_code_without_calling_workos(): void {
 		$this->set_pending( 'auth_factor_new' );
 
