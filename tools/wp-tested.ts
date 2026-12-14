@@ -22,9 +22,9 @@ export function majorMinor( version: string ): string | null {
 	return version.match( /^(\d+\.\d+)(?:\.\d+)?$/ )?.[ 1 ] ?? null;
 }
 
-/** `Tested up to` in the readme's header (above the first `== Section ==`) as major.minor; null when missing or malformed. */
+/** `Tested up to` in the readme's header block (it ends at the first blank line) as major.minor; null when missing or malformed. */
 export function testedUpTo( readme: string ): string | null {
-	return majorMinor( readme.split( /^== /m )[ 0 ].match( TESTED )?.[ 2 ] ?? '' );
+	return majorMinor( readme.split( /\n\s*\n/ )[ 0 ].match( TESTED )?.[ 2 ] ?? '' );
 }
 
 export function isBehind( tested: string, current: string ): boolean {

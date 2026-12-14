@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ test( 'only a valid line in the readme header counts', () => {
 	expect( testedUpTo( readme ) ).toBe( '6.9' );
 	expect( setTested( readme, '7.2' ) ).toBe( '=== Plugin ===\r\nTested up to: 7.2\r\nStable tag: 1.1.0\r\n' );
 	expect( testedUpTo( '=== Plugin ===\nTested up to: 6.9 (beta)\n' ) ).toBeNull();
-	expect( testedUpTo( '=== Plugin ===\n\n== Changelog ==\nTested up to: 7.2\n' ) ).toBeNull();
+	expect( testedUpTo( '=== Plugin ===\r\nStable tag: 1.1.0\r\n\r\nDescription.\r\nTested up to: 7.2\r\n' ) ).toBeNull();
 } );
 
 const STALE = '=== Plugin ===\nTested up to: 6.9\n';
@@ -38,7 +38,7 @@ beforeEach( () => {
 } );
 afterEach( () => {
 	rmSync( dir, { recursive: true } );
-	fetchSpy.mockRestore();
+	mock.restore();
 } );
 
 test( 'a stale readme fails, --fix updates it, then it passes', async () => {
