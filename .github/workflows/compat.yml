@@ -90,7 +90,7 @@ jobs:
           WP: ${{ matrix.wp }}
         run: |
           if [ "$WP" = 'Tested up to' ]; then
-            WP="$(sed -nE 's/^Tested up to:[[:space:]]*([0-9.]+)[[:space:]]*$/\1/p' plugin/integration-workos/readme.txt)"
+            WP="$(bun -e 'import { testedUpTo } from "./tools/wp-tested.ts"; console.log( testedUpTo( await Bun.file( "plugin/integration-workos/readme.txt" ).text() ) ?? "" )')"
           fi
           echo "WP_VERSION=${WP:?no Tested up to line in readme.txt}" >> "$GITHUB_ENV"
 

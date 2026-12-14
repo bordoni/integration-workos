@@ -2,12 +2,11 @@
  * Install the built plugin ZIP on a fresh WordPress and prove it loads.
  *
  * Used by the Compatibility workflow at both ends of what the plugin
- * supports. wp-browser 4.x needs PHP 8, so wpunit can't run on 7.4, and it
- * doesn't run on the newest WordPress. This covers what it can instead: the
- * ZIP installs and
- * activates through WP-CLI, the plugin boots (container, constants,
- * REST routes), the front page, wp-login.php and a public REST route
- * answer without a fatal, and debug.log has no PHP errors from the plugin.
+ * supports, where wpunit doesn't reach: wp-browser 4.x needs PHP 8, and the
+ * suite's WordPress isn't the newest. The ZIP installs and activates through
+ * WP-CLI, the plugin boots (container, constants, REST routes), the front
+ * page, wp-login.php and a public REST route answer without a fatal, and
+ * debug.log has no PHP errors from the plugin.
  *
  * Environment:
  *   WP_CMD      how to run WP-CLI, e.g. `wp --path=wp` (CI) or

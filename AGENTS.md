@@ -327,10 +327,10 @@ After the version is bumped and a **GitHub Release** is published, deployment to
 
 On standalone dispatch there's no caller artifact, so `svn-deploy.yml` builds the ZIP itself (calls `zip.yml` with `ref: tag_name`) — every deploy consumes a freshly built, reproducible artifact.
 
-**Readme-only update:** fixes the WordPress.org listing between releases, e.g. when a new WordPress comes out and the plugin runs on it. Merge the `readme.txt` change, then dispatch `svn-deploy.yml` as a dry run, read the diff, and run it again with `dry_run=false`:
+**Readme-only update:** fixes the WordPress.org listing between releases, e.g. when a new WordPress comes out and the plugin runs on it. Merge the `readme.txt` change, then dispatch `svn-deploy.yml` as a dry run, read the diff, and run it again with `dry_run=false`. Pass the same commit SHA as `readme_ref` both times, so a merge in between can't change what ships:
 
 ```bash
-gh workflow run svn-deploy.yml -f tag_name=1.1.0 -f readme_only=true -f dry_run=true
+gh workflow run svn-deploy.yml -f tag_name=1.1.0 -f readme_only=true -f readme_ref=<sha> -f dry_run=true
 ```
 
 It copies the ref's `readme.txt` into `tags/{version}/` and `trunk/` in one commit, and refuses unless the ref, the tag and trunk all say `Stable tag: {version}`. The whole file goes out, so if `main` already describes unreleased work, point `readme_ref` at a branch that doesn't.

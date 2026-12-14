@@ -80,8 +80,6 @@ jobs:
     env:
       SLUG: integration-workos
       SVN_URL: https://plugins.svn.wordpress.org/integration-workos
-      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
-      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
     steps:
       # For tools/wp-tested.ts only; what ships is the artifact below.
       - uses: actions/checkout@v6
@@ -180,6 +178,9 @@ jobs:
       - name: Copy source tag to destination tag (server-side)
         id: copy_tag
         if: ${{ !inputs.dry_run && env.SOURCE_TAG != '' }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
           svn copy "$SVN_URL/tags/$SOURCE_TAG" "$SVN_URL/tags/$VERSION" \
             -m "Copying $SOURCE_TAG into $VERSION" \
@@ -229,6 +230,9 @@ jobs:
       - name: Commit destination tag
         id: commit_tag
         if: ${{ !inputs.dry_run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
           cd repo
           svn commit "tags/$VERSION" \
@@ -241,6 +245,9 @@ jobs:
       # so a re-run starts from a clean slate.
       - name: Cleanup remote tag on failure
         if: ${{ failure() && steps.copy_tag.outcome == 'success' && steps.commit_tag.outcome != 'success' }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
           echo "Deleting remote tag '$VERSION' to cleanup after failure."
           svn rm "$SVN_URL/tags/$VERSION" \
@@ -262,6 +269,9 @@ jobs:
 
       - name: Flip stable tag (copy readme.txt into trunk)
         if: ${{ inputs.flip_stable && !inputs.dry_run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
           cd repo
           cp -f "tags/$VERSION/readme.txt" trunk/readme.txt
@@ -318,7 +328,7 @@ jobs:
               echo "::error::$file does not exist, refusing to update."
               exit 1
             fi
-            STABLE="$(sed -nE 's/^Stable tag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/Ip' "$file" | head -n 1)"
+            STABLE="$(sed -nE '/^== /q; s/^Stable tag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/Ip' "$file" | head -n 1)"
             if [ "$STABLE" != "$VERSION" ]; then
               echo "::error::$file says 'Stable tag: $STABLE', not '$VERSION', refusing to update."
               exit 1

@@ -12,18 +12,19 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 const API = 'https://api.wordpress.org/core/version-check/1.7/';
-const TESTED = /^(Tested up to:[ \t]*)(\S+)/im;
+const TESTED = /^(Tested up to:[ \t]*)(\S+)[ \t]*$/im;
 
 /** `7.2.1` → `7.2`; null when it isn't a version. */
 export function majorMinor( version: string ): string | null {
-	return version.match( /^\d+\.\d+(?=$|\.\d)/ )?.[ 0 ] ?? null;
+	return version.match( /^(\d+\.\d+)(?:\.\d+)?$/ )?.[ 1 ] ?? null;
 }
 
-/** The readme's `Tested up to` as major.minor; null when missing or malformed. */
+/** `Tested up to` in the readme's header (above the first `== Section ==`) as major.minor; null when missing or malformed. */
 export function testedUpTo( readme: string ): string | null {
-	return majorMinor( readme.match( TESTED )?.[ 2 ] ?? '' );
+	return majorMinor( readme.split( /^== /m )[ 0 ].match( TESTED )?.[ 2 ] ?? '' );
 }
 
 export function isBehind( tested: string, current: string ): boolean {
@@ -49,35 +50,39 @@ async function currentWordPress(): Promise< string > {
 	return version;
 }
 
-function fail( message: string ): never {
-	console.error( `✗ ${ message }` );
-	process.exit( 1 );
+/** Returns the exit code. */
+export async function run( args: string[] ): Promise< number > {
+	const { values } = parseArgs( { args, options: { fix: { type: 'boolean' }, readme: { type: 'string' } } } );
+	const file = values.readme ?? resolve( import.meta.dir, '..', 'readme.txt' );
+
+	let current: string;
+	try {
+		current = await currentWordPress();
+	} catch ( error ) {
+		console.error( `✗ Couldn't get the current WordPress version from ${ API } (${ ( error as Error ).message }), so "Tested up to" is unchecked. Try again.` );
+		return 1;
+	}
+
+	// Read after the request, so --fix can't write back an old copy.
+	const readme = readFileSync( file, 'utf8' );
+	const tested = testedUpTo( readme );
+	if ( ! tested ) {
+		console.error( `✗ No valid "Tested up to:" line in the header of ${ file }.` );
+		return 1;
+	}
+	if ( ! isBehind( tested, current ) ) {
+		console.log( `✓ Tested up to: ${ tested } (current WordPress: ${ current }).` );
+		return 0;
+	}
+	if ( values.fix ) {
+		writeFileSync( file, setTested( readme, current ) );
+		console.log( `✓ Tested up to: ${ tested } → ${ current }. Confirm the plugin runs on WordPress ${ current } before you ship it.` );
+		return 0;
+	}
+	console.error( `✗ readme.txt says "Tested up to: ${ tested }", but WordPress ${ current } is out. Confirm the plugin runs on it, then run \`bun run check:wp-tested --fix\`.` );
+	return 1;
 }
 
 if ( import.meta.main ) {
-	const args = process.argv.slice( 2 );
-	const readmeArg = args.indexOf( '--readme' );
-	if ( readmeArg !== -1 && ! args[ readmeArg + 1 ] ) {
-		fail( '--readme needs a path.' );
-	}
-	const file = readmeArg === -1 ? resolve( import.meta.dir, '..', 'readme.txt' ) : args[ readmeArg + 1 ];
-	const readme = readFileSync( file, 'utf8' );
-
-	const tested = testedUpTo( readme );
-	if ( ! tested ) {
-		fail( `No valid "Tested up to:" line in ${ file }.` );
-	}
-
-	const current = await currentWordPress().catch( ( error: Error ) =>
-		fail( `Couldn't get the current WordPress version from ${ API } (${ error.message }), so "Tested up to: ${ tested }" is unchecked. Try again.` )
-	);
-
-	if ( ! isBehind( tested, current ) ) {
-		console.log( `✓ Tested up to: ${ tested } (current WordPress: ${ current }).` );
-	} else if ( args.includes( '--fix' ) ) {
-		writeFileSync( file, setTested( readme, current ) );
-		console.log( `✓ Tested up to: ${ tested } → ${ current }. Confirm the plugin runs on WordPress ${ current } before you ship it.` );
-	} else {
-		fail( `readme.txt says "Tested up to: ${ tested }", but WordPress ${ current } is out. Confirm the plugin runs on it, then run \`bun run check:wp-tested --fix\`.` );
-	}
+	process.exit( await run( process.argv.slice( 2 ) ) );
 }
