@@ -292,7 +292,7 @@ When bumping the plugin version, update **every** location below in the same com
 
 1. Bump the version in the five files above.
 2. Add or date the changelog entry in `CHANGELOG.md` and `readme.txt` (and `README.md` if its changelog is kept in sync).
-3. Run `bun run check:wp-tested --fix`. It sets `Tested up to:` in `readme.txt` to the current WordPress major.minor.
+3. Run `bun run check:wp-tested --fix`. When `Tested up to:` in `readme.txt` is behind, it sets it to the current WordPress major.minor.
 4. Confirm the plugin runs on that WordPress: the *Compatibility* workflow installs the built ZIP on the readme's `Tested up to` version, and a local site on it should sign in fine.
 5. Merge, then publish the GitHub Release. A full release whose ZIP is behind the current WordPress stops before anything is written to WordPress.org.
 

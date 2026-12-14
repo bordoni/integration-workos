@@ -328,7 +328,7 @@ jobs:
               echo "::error::$file does not exist, refusing to update."
               exit 1
             fi
-            STABLE="$(sed -nE '/^[[:space:]]*$/q; s/^Stable tag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/Ip' "$file" | head -n 1)"
+            STABLE="$(sed -nE '/^[[:space:]]*$/q; s/^Stable tag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/Ip' "$file")"
             if [ "$STABLE" != "$VERSION" ]; then
               echo "::error::$file says 'Stable tag: $STABLE', not '$VERSION', refusing to update."
               exit 1
