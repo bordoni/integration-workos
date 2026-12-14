@@ -1,11 +1,13 @@
-name: PHP 7.4
+name: Compatibility
 
 # The plugin declares `Requires PHP: 7.4`, but the test suite can't run
 # there: wp-browser 4.x (composer.lock pins 4.5.11) requires PHP ^8.0.
-# So this workflow proves what it can on a real 7.4 runtime:
+# So this workflow proves what it can on the real runtimes:
 #   1. every shipped PHP file parses on 7.4 (`php -l`);
-#   2. the built plugin ZIP installs and activates on PHP 7.4 + WordPress
-#      6.2 (the plugin's minimum) and serves requests without PHP errors.
+#   2. the built plugin ZIP installs, activates and serves requests without
+#      PHP errors at both ends of what readme.txt claims: PHP 7.4 + WordPress
+#      6.2 (the minimum), and the newest PHP in the Tests matrix + the
+#      WordPress in `Tested up to`.
 # Behaviour is still tested by wpunit on 8.0–8.3 in the Tests workflow,
 # and PHPStan checks 7.4 syntax and calls (`phpVersion: 70400`).
 
@@ -37,9 +39,18 @@ jobs:
     uses: ./.github/workflows/zip.yml
 
   activate:
-    name: Install + activate on PHP 7.4 / WP 6.2
+    name: Install + activate on PHP ${{ matrix.php }} / WP ${{ matrix.wp }}
     needs: zip
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '7.4'
+            wp: '6.2'
+          # Keep in step with the newest PHP in test.yml.
+          - php: '8.3'
+            wp: 'Tested up to'
     services:
       mysql:
         image: mysql:8.0
@@ -54,10 +65,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup PHP 7.4 + WP-CLI
+      - name: Setup PHP + WP-CLI
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '7.4'
+          php-version: ${{ matrix.php }}
           extensions: mysqli
           coverage: none
           tools: wp-cli
@@ -74,14 +85,23 @@ jobs:
       - name: Zip the build the way it ships
         run: cd plugin && zip -qr ../integration-workos.zip integration-workos
 
-      - name: Install, activate and request pages
-        run: bun tests/compat/php74-smoke.ts
+      - name: Resolve the WordPress version
         env:
+          WP: ${{ matrix.wp }}
+        run: |
+          if [ "$WP" = 'Tested up to' ]; then
+            WP="$(sed -nE 's/^Tested up to:[[:space:]]*([0-9.]+)[[:space:]]*$/\1/p' plugin/integration-workos/readme.txt)"
+          fi
+          echo "WP_VERSION=${WP:?no Tested up to line in readme.txt}" >> "$GITHUB_ENV"
+
+      - name: Install, activate and request pages
+        run: bun tests/compat/smoke.ts
+        env:
+          PHP_VERSION: ${{ matrix.php }}
           WP_CMD: wp --path=wp
           SERVER_CMD: wp --path=wp server --host=127.0.0.1 --port=8080
           SITE_URL: http://127.0.0.1:8080
           PLUGIN_ZIP: integration-workos.zip
-          WP_VERSION: '6.2'
           DB_HOST: 127.0.0.1:3306
           DB_NAME: wordpress
           DB_USER: root

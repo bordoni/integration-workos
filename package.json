@@ -10,6 +10,7 @@
 		"check:build-tokens": "bun tests/build/portal-tokens.ts",
 		"lint:php": "composer lint",
 		"lint:php:fix": "composer lint:fix",
+		"check:wp-tested": "bun tools/wp-tested.ts",
 		"docs:hooks": "bun tools/hooks-reference.ts",
 		"docs:hooks:check": "bun tools/hooks-reference.ts --check"
 	},

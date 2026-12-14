@@ -979,6 +979,11 @@ Deploy to WordPress.org SVN → Run workflow** against an existing tag —
 manual dispatch defaults to `dry_run: true` and just reports the
 add/delete/change set it would commit.
 
+A full release is refused before any SVN write when its `Tested up to` is
+behind the current WordPress. To correct only the WordPress.org
+`readme.txt` between releases, run the same workflow with
+`readme_only: true` (details in `AGENTS.md`).
+
 Requires the `SVN_USERNAME` / `SVN_PASSWORD` / `RELEASE_TOKEN` repo
 secrets and an approved `integration-workos` slug on WordPress.org. The
 version-bump checklist lives in `AGENTS.md` (*Releasing / Version

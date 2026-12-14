@@ -244,6 +244,8 @@ WorkOS user-management checks use plugin capabilities (`workos_view_users`, `wor
 | `phpstan.neon.dist` | PHPStan config (level 5, scans `src/` + `integration-workos.php` + `uninstall.php`, `phpVersion: 70400`, Strauss vendor resolved via `vendor/autoload.php` in `scanFiles`) |
 | `phpstan/stubs.php` | Symbol stubs for `WORKOS_*` runtime-defined constants so PHPStan can resolve them statically — never executed |
 | `tools/hooks-reference.ts` | Generates `docs/hooks.md` from the `do_action` / `apply_filters` call sites and their docblocks (`bun run docs:hooks`; `--check` in CI). Dynamic hook names get the reviewed notes in its `DYNAMIC` map |
+| `tools/wp-tested.ts` | Compares `Tested up to` in `readme.txt` with the current WordPress from api.wordpress.org (`bun run check:wp-tested`, `--fix` to update). `svn-deploy.yml` runs it on the built ZIP |
+| `tests/compat/smoke.ts` | Installs the built ZIP on a fresh WordPress and loads pages (*Compatibility* workflow: PHP 7.4 + WP 6.2, and PHP 8.3 + the readme's `Tested up to`) |
 | `docs/hooks.md` | Generated hook reference — never edit by hand |
 
 ## Build System
@@ -264,6 +266,8 @@ bun run lint:php      # Lint PHP via PHPCS
 bun run lint:php:fix  # Auto-fix PHP lint issues
 composer phpstan      # Static analysis (PHPStan level 5, --memory-limit=2G)
 composer check        # PHPCS + PHPStan + wpunit (both passes); run inside slic or the test runner
+bun run check:wp-tested  # Fails when readme.txt "Tested up to" is behind the current WordPress (--fix updates it)
+bun test tools        # Tests for the scripts in tools/
 bun run docs:hooks    # Regenerate docs/hooks.md from the hook call sites in src/
 bun run docs:hooks:check  # CI check: fails when docs/hooks.md is stale or a hook call has no docblock
 ```
@@ -282,8 +286,15 @@ When bumping the plugin version, update **every** location below in the same com
 | `src/WorkOS/Plugin.php` | `private string $version = 'X.Y.Z';` (the `$version` property used by `WORKOS_VERSION`) |
 | `readme.txt` | `Stable tag:` line |
 | `AGENTS.md` | `**Version:**` line in Project Overview |
+| `package.json` | `version` |
 
-Also add a matching entry to the changelog in `readme.txt` (and `README.md` if its changelog is kept in sync).
+### Release checklist
+
+1. Bump the version in the five files above.
+2. Add or date the changelog entry in `CHANGELOG.md` and `readme.txt` (and `README.md` if its changelog is kept in sync).
+3. Run `bun run check:wp-tested --fix`. It sets `Tested up to:` in `readme.txt` to the current WordPress major.minor.
+4. Confirm the plugin runs on that WordPress: the *Compatibility* workflow installs the built ZIP on the readme's `Tested up to` version, and a local site on it should sign in fine.
+5. Merge, then publish the GitHub Release. A full release whose ZIP is behind the current WordPress stops before anything is written to WordPress.org.
 
 ### Release Automation (CI/CD)
 
@@ -293,15 +304,16 @@ After the version is bumped and a **GitHub Release** is published, deployment to
 |----------|---------|------|
 | `zip.yml` | `workflow_dispatch`, `workflow_call` | Builds the production plugin ZIP (composer `--no-dev`, `bun run build`, prunes dev files via rsync). Reusable — emits the artifact name as `zip_name`. |
 | `release-attach-zip.yml` | `release: published`, `workflow_dispatch` | Builds the ZIP (calls `zip.yml`), attaches it to the GitHub Release, then chains the SVN deploy. |
-| `svn-deploy.yml` | `workflow_call`, `workflow_dispatch` | Ports the [tut](https://github.com/the-events-calendar/tut) `svn:tag` + `svn:release` commands to deploy the built ZIP to WordPress.org SVN. |
+| `svn-deploy.yml` | `workflow_call`, `workflow_dispatch` | Ports the [tut](https://github.com/the-events-calendar/tut) `svn:tag` + `svn:release` commands to deploy the built ZIP to WordPress.org SVN. With `readme_only`, updates just `readme.txt` there. |
 
 **End-to-end flow on a published release:**
 
 1. `release-attach-zip.yml` fires on `release: published`.
 2. It calls `zip.yml` to build the production ZIP once, then attaches it to the GitHub Release.
 3. It chains `svn-deploy.yml`, passing the **same-run artifact** (`artifact_name`) — the exact bytes attached to the release, never a re-download.
-4. `svn-deploy.yml` runs the `svn:tag` port: `svn co --depth=immediates`, server-side `svn copy` of the newest existing tag into `tags/{version}` (so only the diff transfers), rsyncs the ZIP over it, schedules `svn add`/`svn rm` from `svn status`, runs a **checksum gate** (file paths + sizes must match the ZIP), then commits. If the server-side copy lands but the commit fails, an `if: failure()` step removes the orphaned remote tag.
-5. For **full releases**, it then runs the `svn:release` port: verifies `tags/{version}/readme.txt` declares `Stable tag: {version}`, copies it into `trunk/`, and commits — this is what ships the update to users. **Prereleases skip the stable flip** (tag only); flip later via manual dispatch.
+4. `svn-deploy.yml` checks the ZIP's `Tested up to` against the current WordPress (`tools/wp-tested.ts`) before any SVN write. Behind, or WordPress.org unreachable: a full release fails, a prerelease only warns. Dry runs do the same check. If a published release is stopped because it's behind, fix the readme on `main` and publish the release again from the new commit.
+5. It runs the `svn:tag` port: `svn co --depth=immediates`, server-side `svn copy` of the newest existing tag into `tags/{version}` (so only the diff transfers), rsyncs the ZIP over it, schedules `svn add`/`svn rm` from `svn status`, runs a **checksum gate** (file paths + sizes must match the ZIP), then commits. If the server-side copy lands but the commit fails, an `if: failure()` step removes the orphaned remote tag.
+6. For **full releases**, it then runs the `svn:release` port: verifies `tags/{version}/readme.txt` declares `Stable tag: {version}`, copies it into `trunk/`, and commits — this is what ships the update to users. **Prereleases skip the stable flip** (tag only); flip later via manual dispatch.
 
 **`svn-deploy.yml` inputs (manual dispatch):**
 
@@ -310,8 +322,18 @@ After the version is bumped and a **GitHub Release** is published, deployment to
 | `tag_name` | — (required) | GitHub release tag, e.g. `v1.0.7` or `1.0.7`. |
 | `flip_stable` | `false` | Run the `svn:release` step (copy tag readme into trunk). |
 | `dry_run` | `true` | Build + checkout + report the would-be add/delete/change set **without writing to SVN**. |
+| `readme_only` | `false` | Only update `readme.txt` on WordPress.org (see below). `tag_name` is the current stable version; `flip_stable` is ignored. |
+| `readme_ref` | `main` | `readme_only`: the git ref to take `readme.txt` from. |
 
 On standalone dispatch there's no caller artifact, so `svn-deploy.yml` builds the ZIP itself (calls `zip.yml` with `ref: tag_name`) — every deploy consumes a freshly built, reproducible artifact.
+
+**Readme-only update:** fixes the WordPress.org listing between releases, e.g. when a new WordPress comes out and the plugin runs on it. Merge the `readme.txt` change, then dispatch `svn-deploy.yml` as a dry run, read the diff, and run it again with `dry_run=false`:
+
+```bash
+gh workflow run svn-deploy.yml -f tag_name=1.1.0 -f readme_only=true -f dry_run=true
+```
+
+It copies the ref's `readme.txt` into `tags/{version}/` and `trunk/` in one commit, and refuses unless the ref, the tag and trunk all say `Stable tag: {version}`. The whole file goes out, so if `main` already describes unreleased work, point `readme_ref` at a branch that doesn't.
 
 **Required configuration (one-time):**
 

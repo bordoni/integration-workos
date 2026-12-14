@@ -7,6 +7,9 @@ name: Deploy to WordPress.org SVN
 #               tag so only the diff is committed.
 # svn:release -> flips the "Stable tag" by copying the new tag's readme.txt into
 #               trunk/ (this is what actually ships the update to users).
+#
+# `readme_only` skips both: it copies readme.txt from a git ref into the current
+# stable tag and trunk/, to correct the WordPress.org listing between releases.
 
 on:
   workflow_call:
@@ -46,6 +49,14 @@ on:
         description: 'Compute and report changes without writing to SVN'
         default: true
         type: boolean
+      readme_only:
+        description: 'Only update readme.txt, in trunk and in the tag of the current stable version (tag_name)'
+        default: false
+        type: boolean
+      readme_ref:
+        description: 'readme_only: git ref to take readme.txt from'
+        default: main
+        type: string
 
 jobs:
   # Standalone manual dispatch: build the ZIP from the tag in this run.
@@ -53,7 +64,7 @@ jobs:
   # this job is skipped — the ZIP built in the caller's run is used instead.
   build-zip:
     name: Build Plugin Package
-    if: ${{ inputs.artifact_name == '' }}
+    if: ${{ inputs.artifact_name == '' && !inputs.readme_only }}
     uses: ./.github/workflows/zip.yml
     with:
       production: true
@@ -62,7 +73,7 @@ jobs:
   svn-deploy:
     name: Deploy to WordPress.org SVN
     needs: build-zip
-    if: ${{ !cancelled() && (needs.build-zip.result == 'success' || needs.build-zip.result == 'skipped') }}
+    if: ${{ !cancelled() && !inputs.readme_only && (needs.build-zip.result == 'success' || needs.build-zip.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,6 +83,14 @@ jobs:
       SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
       SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
     steps:
+      # For tools/wp-tested.ts only; what ships is the artifact below.
+      - uses: actions/checkout@v6
+        with:
+          path: source
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install Subversion
         run: |
           sudo apt-get update -q
@@ -127,6 +146,35 @@ jobs:
             echo "No existing SVN tags found, '$VERSION' will be created from scratch."
           fi
 
+      - name: Report changes (dry run)
+        if: ${{ inputs.dry_run }}
+        run: |
+          cd repo
+          if [ -z "$SOURCE_TAG" ]; then
+            echo "Dry run: no existing tags. Every file in the ZIP would be added as tags/$VERSION:"
+            find ../plugin -type f | sed 's#^\.\./plugin/##' | sort
+            exit 0
+          fi
+          svn update "tags/$SOURCE_TAG" --non-interactive
+          echo "Dry run: changes from tags/$SOURCE_TAG to tags/$VERSION (from the ZIP):"
+          rsync -rci --delete --dry-run ../plugin/ "tags/$SOURCE_TAG/" --exclude='.svn' || true
+
+      # Last stop before the first SVN write. A full release must be tested up to
+      # the current WordPress; a tag that isn't flipped to stable only warns.
+      - name: Check "Tested up to" in the ZIP
+        env:
+          FLIP_STABLE: ${{ inputs.flip_stable }}
+        run: |
+          if bun source/tools/wp-tested.ts --readme plugin/readme.txt; then
+            exit 0
+          fi
+          if [ "$FLIP_STABLE" != "true" ]; then
+            echo "::warning::'Tested up to' in $VERSION is stale or unchecked (see the log). Fix it before this version goes stable."
+            exit 0
+          fi
+          echo "::error::'Tested up to' in $VERSION is stale or unchecked (see the log), so nothing was written to WordPress.org. If it is stale: confirm the plugin runs on the current WordPress, run 'bun run check:wp-tested --fix', merge that, and publish the release again from the new commit. If api.wordpress.org could not be reached: re-run this job."
+          exit 1
+
       # --- svn:tag -----------------------------------------------------------
 
       - name: Copy source tag to destination tag (server-side)
@@ -163,19 +211,6 @@ jobs:
 
           echo "Pending changes for tags/$VERSION:"
           svn status "tags/$VERSION"
-
-      - name: Report changes (dry run)
-        if: ${{ inputs.dry_run }}
-        run: |
-          cd repo
-          if [ -z "$SOURCE_TAG" ]; then
-            echo "Dry run: no existing tags. Every file in the ZIP would be added as tags/$VERSION:"
-            find ../plugin -type f | sed 's#^\.\./plugin/##' | sort
-            exit 0
-          fi
-          svn update "tags/$SOURCE_TAG" --non-interactive
-          echo "Dry run: changes from tags/$SOURCE_TAG to tags/$VERSION (from the ZIP):"
-          rsync -rci --delete --dry-run ../plugin/ "tags/$SOURCE_TAG/" --exclude='.svn' || true
 
       - name: Verify checksum of ZIP against staged tag
         if: ${{ !inputs.dry_run }}
@@ -240,3 +275,78 @@ jobs:
         if: ${{ !inputs.flip_stable }}
         run: |
           echo "Stable tag flip skipped. Run this workflow manually with 'flip_stable: true' to release tags/$VERSION to users."
+
+  svn-readme:
+    name: Update readme.txt on WordPress.org
+    if: ${{ inputs.readme_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SVN_URL: https://plugins.svn.wordpress.org/integration-workos
+      TAG_NAME: ${{ inputs.tag_name }}
+      README_REF: ${{ inputs.readme_ref }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.readme_ref }}
+          path: source
+
+      - name: Install Subversion
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q subversion
+
+      - name: Checkout the two readme.txt files
+        run: |
+          VERSION="${TAG_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::'$TAG_NAME' is not a stable version."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          svn checkout "$SVN_URL" repo --depth=empty --non-interactive
+          cd repo
+          svn update --parents trunk/readme.txt "tags/$VERSION/readme.txt" --non-interactive
+
+      # All three must agree: the ref's readme belongs to this version, and this
+      # version is the one WordPress.org serves.
+      - name: Verify stable tags
+        run: |
+          for file in source/readme.txt repo/trunk/readme.txt "repo/tags/$VERSION/readme.txt"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::$file does not exist, refusing to update."
+              exit 1
+            fi
+            STABLE="$(sed -nE 's/^Stable tag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/Ip' "$file" | head -n 1)"
+            if [ "$STABLE" != "$VERSION" ]; then
+              echo "::error::$file says 'Stable tag: $STABLE', not '$VERSION', refusing to update."
+              exit 1
+            fi
+            echo "$file: Stable tag: $STABLE"
+          done
+
+      - name: Show the diff
+        run: |
+          cp source/readme.txt repo/trunk/readme.txt
+          cp source/readme.txt "repo/tags/$VERSION/readme.txt"
+          cd repo
+          svn diff > ../readme.diff
+          cat ../readme.diff
+          if [ ! -s ../readme.diff ]; then
+            echo "Nothing to update: both already match $README_REF."
+          fi
+
+      # One commit for both files, so trunk and the tag can't end up different.
+      - name: Commit
+        if: ${{ !inputs.dry_run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          SHA="$(git -C source rev-parse --short HEAD)"
+          cd repo
+          svn commit trunk/readme.txt "tags/$VERSION/readme.txt" \
+            -m "Updating $VERSION readme.txt from $SHA." \
+            --username "$SVN_USERNAME" --password "$SVN_PASSWORD" \
+            --non-interactive --no-auth-cache

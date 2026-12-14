@@ -27,3 +27,6 @@ jobs:
       # Covers what tsconfig.json includes today (src/js/authkit, src/js/admin-profiles).
       - name: Type check
         run: bun run lint:ts
+
+      - name: Test tools/
+        run: bun test tools
